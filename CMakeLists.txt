@@ -81,6 +81,7 @@ add_library(forvtk SHARED
   src/ForVtkContourDiagnostics_bridge.cpp
   src/ForVtkPVDSeriesViewer_bridge.cpp
   src/ForVtkObjectLifecycle_bridge.cpp
+  src/ForVtkLegacyDemoCompatibility_bridge.cpp
   src/vtkPolyDataMapper_bridge.cpp
   src/vtkStringArray_bridge.cpp
   src/vtkProbeFilter_bridge.cpp
@@ -953,6 +954,11 @@ if(FORVTK_BUILD_XML_REGRESSION)
   add_test(NAME test_derived_assignment_lifetime COMMAND $<TARGET_FILE:test_derived_assignment_lifetime>)
 endif()
 if(BUILD_TESTING)
+  add_executable(test_legacy_demo_abi tests/test_legacy_demo_abi.cpp)
+  target_link_libraries(test_legacy_demo_abi PRIVATE ForVtk::bridge ${VTK_LIBRARIES})
+  set_target_properties(test_legacy_demo_abi PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  add_test(NAME test_legacy_demo_abi COMMAND $<TARGET_FILE:test_legacy_demo_abi>)
+
   add_executable(test_mixed_cell_types tests/test_mixed_cell_types.f90)
   target_link_libraries(test_mixed_cell_types PRIVATE ForVtk::fortran)
   set_target_properties(test_mixed_cell_types PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")

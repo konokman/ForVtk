@@ -1,4 +1,6 @@
 ForVtkLifecycleDiagnostics_Report
+ForVtkDemoScalars_Apply
+fv_ld3_make_velocity_array
 ForVtkOBJExportState_New
 ForVtkOBJExportState_SetFilePrefix
 ForVtkOBJExportState_SetInputData
