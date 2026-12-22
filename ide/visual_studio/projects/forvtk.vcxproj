@@ -13,6 +13,8 @@
     <ClCompile Include="..\..\..\src\ForVtk_exodus_link_anchor.cpp" />
     <ClCompile Include="..\..\..\src\vtkPoints_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkDoubleArray_bridge.cpp" />
+    <ClCompile Include="..\..\..\src\vtkUnsignedCharArray_bridge.cpp" />
+    <ClCompile Include="..\..\..\src\vtkCellArray_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkUnstructuredGrid_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkXMLUnstructuredGridReader_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkXMLUnstructuredGridWriter_bridge.cpp" />

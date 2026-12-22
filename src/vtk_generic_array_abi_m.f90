@@ -3,7 +3,22 @@ use iso_c_binding
 implicit none
 private
 public :: c_generic_pointdata,c_generic_celldata,c_generic_get_array,c_generic_components,c_generic_tuples,c_generic_component
+public :: remove_name_c, remove_index_c
 interface
+    function remove_name_c(p, name) result(status) bind(C, name="vtkFieldData_RemoveArrayByName")
+        import c_ptr, c_int, c_char
+        type(c_ptr), value :: p
+        character(kind=c_char), intent(in) :: name(*)
+        integer(c_int) :: status
+    end function
+
+    function remove_index_c(p, index) result(status) bind(C, name="vtkFieldData_RemoveArrayByIndex")
+        import c_ptr, c_int
+        type(c_ptr), value :: p
+        integer(c_int), value :: index
+        integer(c_int) :: status
+    end function
+
  function c_generic_pointdata(p) bind(c,name="fv_ld2_pointdata") result(q)
  import c_ptr
  type(c_ptr),value::p

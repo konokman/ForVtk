@@ -101,3 +101,27 @@ extern "C" __declspec(dllexport) int fv_dataarray_get_range(void* p, int compone
     array->GetRange(bounds, component);
     return 1;
 }
+
+extern "C" {
+__declspec(dllexport) int vtkFieldData_RemoveArrayByName(void* p, const char* name)
+{
+    auto* data = static_cast<vtkDataSetAttributes*>(p);
+    if (!data || !name || !*name || !data->HasArray(name)) return 0;
+    data->RemoveArray(name);
+    return 1;
+}
+
+__declspec(dllexport) int vtkFieldData_RemoveArrayByIndex(void* p, int index)
+{
+    auto* data = static_cast<vtkDataSetAttributes*>(p);
+    if (!data || index < 0 || index >= data->GetNumberOfArrays()) return 0;
+    data->RemoveArray(index);
+    return 1;
+}
+
+__declspec(dllexport) int vtkCellData_SetActiveScalars(void* p, const char* name)
+{
+    if (!p || !name) return -1;
+    return static_cast<vtkCellData*>(p)->SetActiveScalars(name);
+}
+}

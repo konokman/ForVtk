@@ -15,6 +15,7 @@ use ForVtkObjectHandleABI_m, only: c_grid_setcelldata
 use ForVtkObjectHandleABI_m, only: c_grid_setpointdata
 use ForVtkObjectHandleABI_m, only: c_grid_setpoints
 use ForVtkObjectHandleABI_m, only: c_grid_triangle
+use vtkCellArray_m, only: vtkCellArray
 use vtkPoints_m,only:vtkPoints
 use vtkPointData_m,only:vtkPointData
 use vtkCellData_m,only:vtkCellData
@@ -26,6 +27,10 @@ public :: vtkUnstructuredGrid
 type,extends(vtkObjectHandle)::vtkUnstructuredGrid
 contains
 procedure :: New => grid_new
+procedure :: Initialize => grid_initialize
+procedure :: AllocateExact => grid_allocate_exact
+procedure, private :: grid_set_cells, grid_set_types
+generic :: SetCells => grid_set_cells, grid_set_types
 procedure :: SetPoints => grid_set
 procedure :: GetPoints => grid_get
 procedure :: GetNumberOfPoints => grid_np
@@ -44,7 +49,78 @@ procedure :: ForVtkCopyCellData => grid_setcd
 procedure :: GetCellType => grid_get_cell_type
 procedure :: GetCellPointIds => grid_get_cell_ids
 end type
+
+interface
+    function set_types_c(g,n,types,p) result(rc) bind(C,name="vtkUnstructuredGrid_SetCells_Types")
+        use iso_c_binding, only: c_ptr,c_int,c_long_long
+        type(c_ptr), value :: g,p
+        integer(c_long_long), value :: n
+        integer(c_int), intent(in) :: types(*)
+        integer(c_int) :: rc
+    end function
+    function set_cells_c(g,t,p) result(rc) bind(C,name="vtkUnstructuredGrid_SetCells")
+        use iso_c_binding, only: c_ptr,c_int
+        type(c_ptr), value :: g,p
+        integer(c_int), value :: t
+        integer(c_int) :: rc
+    end function
+    subroutine initialize_c(grid) bind(C,name="vtkUnstructuredGrid_Initialize")
+        use iso_c_binding, only: c_ptr
+        type(c_ptr), value :: grid
+    end subroutine
+
+    function allocate_exact_c(grid,n,size_ids) result(ok) bind(C,name="vtkUnstructuredGrid_AllocateExact")
+        use iso_c_binding, only: c_ptr,c_long_long,c_int
+        type(c_ptr), value :: grid
+        integer(c_long_long), value :: n,size_ids
+        integer(c_int) :: ok
+    end function
+end interface
+
 contains
+subroutine grid_set_types(this,types,cells,ok)
+    class(vtkUnstructuredGrid), intent(inout) :: this
+    integer(ip), intent(in) :: types(:)
+    type(vtkCellArray), intent(in) :: cells
+    logical, optional, intent(out) :: ok
+    logical :: success
+
+    success=set_types_c(this%GetInternalHandle(),size(types,kind=c_long_long),types, &
+        cells%GetInternalHandle())==1
+    if (present(ok)) then
+        ok=success
+    else if (.not.success) then
+        error stop 'SetCells failed: check type count, widths and point IDs'
+    end if
+end subroutine
+
+subroutine grid_set_cells(this,cellType,cells,ok)
+    class(vtkUnstructuredGrid), intent(inout) :: this
+    integer(ip), intent(in) :: cellType
+    type(vtkCellArray), intent(in) :: cells
+    logical, optional, intent(out) :: ok
+    logical :: success
+
+    success=set_cells_c(this%GetInternalHandle(),int(cellType,c_int),cells%GetInternalHandle())==1
+    if (present(ok)) then
+        ok=success
+    else if (.not.success) then
+        error stop 'SetCells failed: check type, cell width and point IDs'
+    end if
+end subroutine
+
+subroutine grid_initialize(this)
+    class(vtkUnstructuredGrid), intent(inout) :: this
+    call initialize_c(this%GetInternalHandle())
+end subroutine
+
+logical function grid_allocate_exact(this,numCells,connectivitySize) result(ok)
+    class(vtkUnstructuredGrid), intent(inout) :: this
+    integer(id), intent(in) :: numCells,connectivitySize
+    ok=allocate_exact_c(this%GetInternalHandle(),int(numCells,c_long_long), &
+        int(connectivitySize,c_long_long))==1
+end function
+
 subroutine grid_new(this)
 class(vtkUnstructuredGrid),intent(inout)::this
 call this%AdoptInternalHandle(c_grid_new())

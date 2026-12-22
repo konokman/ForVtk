@@ -16,10 +16,18 @@ procedure :: New => points_new
 procedure :: InsertNextPoint => points_insert
 procedure :: GetPoint => points_get
 procedure :: SetPoint => points_set
+procedure :: SetNumberOfPoints => points_resize
 procedure :: GetNumberOfPoints => points_count
 procedure :: GetDataType => points_data_type
 end type
 interface
+    function resize_c(p, n) result(status) bind(C, name="vtkPoints_SetNumberOfPoints")
+        import c_ptr, c_int, c_long_long
+        type(c_ptr), value :: p
+        integer(c_long_long), value :: n
+        integer(c_int) :: status
+    end function
+
     function points_data_type_c(p) bind(c,name="vtkPoints_GetDataType") result(v)
         import c_ptr, c_int
         type(c_ptr), value :: p
@@ -27,6 +35,20 @@ interface
     end function
 end interface
 contains
+subroutine points_resize(this, n, ok)
+    class(vtkPoints), intent(inout) :: this
+    integer(id), intent(in) :: n
+    logical, optional, intent(out) :: ok
+    logical :: success
+
+    success = resize_c(this%GetInternalHandle(), int(n,c_long_long)) == 1
+    if (present(ok)) then
+        ok = success
+    else if (.not. success) then
+        error stop 'vtkPoints SetNumberOfPoints failed'
+    end if
+end subroutine
+
 subroutine points_new(this)
 class(vtkPoints),intent(inout)::this
 call this%AdoptInternalHandle(c_points_new())

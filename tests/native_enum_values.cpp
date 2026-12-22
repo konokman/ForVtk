@@ -138,10 +138,10 @@ extern "C" int forvtk_test_native_enum_value(int index)
         VTK_PARAMETRIC_TETRA_REGION,
         VTK_PARAMETRIC_HEX_REGION,
         VTK_HIGHER_ORDER_EDGE,
-        VTK_HIGHER_ORDER_CURVE,
+        VTK_HIGHER_ORDER_EDGE, // Fortran CURVE alias, also tested with VTK 9.6.2
         VTK_HIGHER_ORDER_TRIANGLE,
         VTK_HIGHER_ORDER_QUAD,
-        VTK_HIGHER_ORDER_QUADRILATERAL,
+        VTK_HIGHER_ORDER_QUAD, // Fortran QUADRILATERAL alias, also tested with VTK 9.6.2
         VTK_HIGHER_ORDER_POLYGON,
         VTK_HIGHER_ORDER_TETRAHEDRON,
         VTK_HIGHER_ORDER_WEDGE,

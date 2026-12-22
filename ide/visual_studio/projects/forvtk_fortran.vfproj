@@ -59,6 +59,7 @@
       <File RelativePath="..\..\..\src\vtkDataSetReader_m.f90" />
       <File RelativePath="..\..\..\src\vtkDataSetWriter_m.f90" />
       <File RelativePath="..\..\..\src\vtkDoubleArray_m.f90" />
+      <File RelativePath="..\..\..\src\vtkUnsignedCharArray_m.f90" />
       <File RelativePath="..\..\..\src\vtkEnSightGoldReader_m.f90" />
       <File RelativePath="..\..\..\src\vtkImageData_m.f90" />
       <File RelativePath="..\..\..\src\vtkLookupTable_m.f90" />
@@ -97,6 +98,7 @@
       <File RelativePath="..\..\..\src\vtkStructuredExtraction_m.f90" />
       <File RelativePath="..\..\..\src\vtkStructuredGrid_m.f90" />
       <File RelativePath="..\..\..\src\vtkType_m.f90" />
+      <File RelativePath="..\..\..\src\vtkCellArray_m.f90" />
       <File RelativePath="..\..\..\src\vtkUnstructuredGrid_m.f90" />
       <File RelativePath="..\..\..\src\vtkMeshQuality_m.f90" />
       <File RelativePath="..\..\..\src\vtkStreamTracer_m.f90" />

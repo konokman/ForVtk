@@ -16,6 +16,12 @@ FORVTK_EG_API void* vtkCellDataToPointData_New() {
 FORVTK_EG_API void vtkCellDataToPointData_SetInputData(void* p, void* grid) {
     if (p && grid) static_cast<vtkCellDataToPointData*>(p)->SetInputData(static_cast<vtkUnstructuredGrid*>(grid));
 }
+FORVTK_EG_API int vtkCellDataToPointData_GetPassCellData(void* p) {
+    return p && static_cast<vtkCellDataToPointData*>(p)->GetPassCellData() ? 1 : 0;
+}
+FORVTK_EG_API void vtkCellDataToPointData_PassCellDataOff(void* p) {
+    if (p) static_cast<vtkCellDataToPointData*>(p)->PassCellDataOff();
+}
 FORVTK_EG_API void vtkCellDataToPointData_PassCellDataOn(void* p) {
     if (p) static_cast<vtkCellDataToPointData*>(p)->PassCellDataOn();
 }

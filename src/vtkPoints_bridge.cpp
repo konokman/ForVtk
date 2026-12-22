@@ -21,3 +21,22 @@ API int vtkPoints_GetDataType(void* p) {
 }
 #undef API
 }
+
+#include <limits>
+extern "C" __declspec(dllexport) int vtkPoints_SetNumberOfPoints(void* p, long long n)
+{
+    if (!p || n < 0 || n > (std::numeric_limits<vtkIdType>::max)() / 3 ||
+        static_cast<unsigned long long>(n) > (std::numeric_limits<std::size_t>::max)() / (3 * sizeof(double)))
+        return 0;
+
+    auto* points = static_cast<vtkPoints*>(p);
+    try
+    {
+        points->SetNumberOfPoints(static_cast<vtkIdType>(n));
+        return points->GetNumberOfPoints() == n;
+    }
+    catch (...)
+    {
+        return 0;
+    }
+}

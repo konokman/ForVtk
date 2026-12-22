@@ -10,6 +10,8 @@ add_library(forvtk SHARED
   src/ForVtk_exodus_link_anchor.cpp
   src/vtkPoints_bridge.cpp
   src/vtkDoubleArray_bridge.cpp
+  src/vtkUnsignedCharArray_bridge.cpp
+  src/vtkCellArray_bridge.cpp
   src/vtkUnstructuredGrid_bridge.cpp
   src/vtkXMLUnstructuredGridReader_bridge.cpp
   src/vtkXMLUnstructuredGridWriter_bridge.cpp
@@ -104,6 +106,7 @@ add_library(forvtk_fortran STATIC
   src/vtkObjectHandle_m.f90
   src/vtkPoints_m.f90
   src/vtkDoubleArray_m.f90
+  src/vtkUnsignedCharArray_m.f90
   src/vtkPointData_m.f90
   src/vtkCellData_m.f90
   src/vtk_structured_common_m.f90
@@ -116,6 +119,7 @@ add_library(forvtk_fortran STATIC
   src/vtkXMLRectilinearGridWriter_m.f90
   src/vtkXMLStructuredGridReader_m.f90
   src/vtkXMLStructuredGridWriter_m.f90
+  src/vtkCellArray_m.f90
   src/vtkUnstructuredGrid_m.f90
   src/vtkPolyData_m.f90
   src/vtkXMLPolyDataReader_m.f90
@@ -459,6 +463,12 @@ if(FORVTK_BUILD_XML_REGRESSION)
 endif()
 if(FORVTK_BUILD_XML_REGRESSION)
   include(cmake/XmlRegression.cmake)
+  if(BUILD_TESTING)
+    add_executable(test_pass_cell_data tests/test_pass_cell_data.f90)
+    target_link_libraries(test_pass_cell_data PRIVATE forvtk_fortran forvtk)
+    set_target_properties(test_pass_cell_data PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+    add_test(NAME test_pass_cell_data COMMAND test_pass_cell_data)
+  endif()
   if(BUILD_TESTING AND TARGET example_scalar_bar)
     add_test(NAME test_scalar_bar_fields COMMAND example_scalar_bar --check)
   endif()
@@ -941,6 +951,36 @@ if(FORVTK_BUILD_XML_REGRESSION)
   target_link_libraries(test_derived_assignment_lifetime PRIVATE forvtk_fortran forvtk)
   set_target_properties(test_derived_assignment_lifetime PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
   add_test(NAME test_derived_assignment_lifetime COMMAND $<TARGET_FILE:test_derived_assignment_lifetime>)
+endif()
+if(BUILD_TESTING)
+  add_executable(test_mixed_cell_types tests/test_mixed_cell_types.f90)
+  target_link_libraries(test_mixed_cell_types PRIVATE ForVtk::fortran)
+  set_target_properties(test_mixed_cell_types PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  add_test(NAME test_mixed_cell_types COMMAND test_mixed_cell_types)
+
+  add_executable(test_cell_array_bulk tests/test_cell_array_bulk.f90)
+  target_link_libraries(test_cell_array_bulk PRIVATE ForVtk::fortran)
+  set_target_properties(test_cell_array_bulk PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  add_test(NAME test_cell_array_bulk COMMAND test_cell_array_bulk)
+
+  add_executable(test_grid_initialize tests/test_grid_initialize.f90)
+  target_link_libraries(test_grid_initialize PRIVATE ForVtk::fortran)
+  set_target_properties(test_grid_initialize PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  add_test(NAME test_grid_initialize COMMAND test_grid_initialize)
+
+  add_executable(test_unsigned_char_array tests/test_unsigned_char_array.f90)
+  target_link_libraries(test_unsigned_char_array PRIVATE ForVtk::fortran)
+  set_target_properties(test_unsigned_char_array PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  add_test(NAME test_unsigned_char_array COMMAND test_unsigned_char_array)
+
+  add_executable(test_transient_access tests/test_transient_access.f90)
+  target_link_libraries(test_transient_access PRIVATE ForVtk::fortran)
+  set_target_properties(test_transient_access PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  add_test(NAME test_transient_access COMMAND test_transient_access)
+  add_executable(test_transient_mtime tests/test_transient_mtime.f90)
+  target_link_libraries(test_transient_mtime PRIVATE ForVtk::fortran)
+  set_target_properties(test_transient_mtime PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  add_test(NAME test_transient_mtime COMMAND test_transient_mtime)
 endif()
 if(FORVTK_ENABLE_RELEASE_INSTALL)
   include(cmake/ForVtkReleaseInstall.cmake)

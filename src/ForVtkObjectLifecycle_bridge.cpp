@@ -1,10 +1,26 @@
 #include <vtkObjectBase.h>
+#include <vtkObject.h>
 #include <vtkRenderWindow.h>
 #include <vtkRenderWindowInteractor.h>
 #include <cstdio>
 
 extern "C" {
 #define API __declspec(dllexport)
+
+// Borrow the handle. No reference is transferred by either operation.
+API void vtkObject_Modified(void* handle)
+{
+    if (auto* object = vtkObject::SafeDownCast(static_cast<vtkObjectBase*>(handle)))
+        object->Modified();
+}
+
+API long long vtkObject_GetMTime(void* handle)
+{
+    static_assert(sizeof(vtkMTimeType) <= sizeof(long long), "Unsupported VTK timestamp width");
+    auto* object = vtkObject::SafeDownCast(static_cast<vtkObjectBase*>(handle));
+    return object ? static_cast<long long>(object->GetMTime()) : 0LL;
+}
+
 API void fv_register(void* p){if(p)static_cast<vtkObjectBase*>(p)->Register(nullptr);}
 API void fv_delete(void* p){if(p)static_cast<vtkObjectBase*>(p)->Delete();}
 }

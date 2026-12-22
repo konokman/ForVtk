@@ -19,7 +19,7 @@ program test_getter_ownership
     call grid%GetPoints(extracted)
     if (extracted%GetNumberOfPoints() /= 1_id) error stop 12
 
-    ! The C++ GetPoints bridge returns a deep copy, independently owned.
+    ! GetPoints retains the same native points through an additional reference.
     call original%Delete()
     call grid%Delete()
     call extracted%GetPoint(0_id, xyz, ok)

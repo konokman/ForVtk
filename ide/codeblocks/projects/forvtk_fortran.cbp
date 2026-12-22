@@ -37,6 +37,7 @@
     <Unit filename="../../../src/ForVtkPrecision_m.f90" />
     <Unit filename="../../../src/vtkDataArray_m.f90" />
     <Unit filename="../../../src/vtkDoubleArray_m.f90" />
+    <Unit filename="../../../src/vtkUnsignedCharArray_m.f90" />
     <Unit filename="../../../src/vtkLookupTable_m.f90" />
     <Unit filename="../../../src/vtkPoints_m.f90" />
     <Unit filename="../../../src/vtkProperty_m.f90" />
@@ -48,6 +49,7 @@
     <Unit filename="../../../src/vtk_structured_common_m.f90" />
     <Unit filename="../../../src/vtkDataSet_m.f90" />
     <Unit filename="../../../src/vtkPolyData_m.f90" />
+    <Unit filename="../../../src/vtkCellArray_m.f90" />
     <Unit filename="../../../src/vtkUnstructuredGrid_m.f90" />
     <Unit filename="../../../src/vtkThreshold_m.f90" />
     <Unit filename="../../../src/vtkReflectionFilter_m.f90" />

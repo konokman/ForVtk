@@ -23,6 +23,7 @@ vtkType_m.f90
 ForVtkPrecision_m.f90
 vtkDataArray_m.f90
 vtkDoubleArray_m.f90
+vtkUnsignedCharArray_m.f90
 vtkLookupTable_m.f90
 vtkPoints_m.f90
 vtkProperty_m.f90
@@ -39,6 +40,7 @@ vtkCleanPolyData_m.f90
 vtkConnectivityFilter_m.f90
 vtkMassProperties_m.f90
 vtkFeatureEdges_m.f90
+vtkCellArray_m.f90
 vtkUnstructuredGrid_m.f90
 vtkMeshQuality_m.f90
 vtkThreshold_m.f90

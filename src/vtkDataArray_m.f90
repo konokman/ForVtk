@@ -8,6 +8,9 @@ private
 public :: vtkDataArray
 type,extends(vtkObjectHandle)::vtkDataArray
 contains
+ procedure :: GetTuple => da_get_tuple
+ procedure :: SetTuple => da_set_tuple
+ procedure :: SetComponent => da_set_component
  procedure :: GetRange => da_range
  procedure :: GetNumberOfComponents => da_components
  procedure :: GetNumberOfTuples => da_tuples
@@ -19,6 +22,33 @@ contains
  generic :: GetTuple3 => da_tuple3, da_tuple3_default
 end type
 interface
+    function set_component_c(p, i, j, value) result(status) bind(C, name="vtkDataArray_SetComponent")
+        import c_ptr, c_long_long, c_int, c_double
+        type(c_ptr), value :: p
+        integer(c_long_long), value :: i
+        integer(c_int), value :: j
+        real(c_double), value :: value
+        integer(c_int) :: status
+    end function
+
+    function get_tuple_c(p, i, values, n) result(status) bind(C, name="vtkDataArray_GetTuple")
+        import c_ptr, c_long_long, c_int, c_double
+        type(c_ptr), value :: p
+        integer(c_long_long), value :: i
+        real(c_double), intent(out) :: values(*)
+        integer(c_int), value :: n
+        integer(c_int) :: status
+    end function
+
+    function set_tuple_c(p, i, values, n) result(status) bind(C, name="vtkDataArray_SetTuple")
+        import c_ptr, c_long_long, c_int, c_double
+        type(c_ptr), value :: p
+        integer(c_long_long), value :: i
+        real(c_double), intent(in) :: values(*)
+        integer(c_int), value :: n
+        integer(c_int) :: status
+    end function
+
     integer(c_int) function c_range(p, component, bounds) bind(C, name="fv_dataarray_get_range")
         import c_ptr, c_int, c_double
         type(c_ptr), value :: p
@@ -27,6 +57,56 @@ interface
     end function
 end interface
 contains
+subroutine da_set_component(this, i, j, value, ok)
+    class(vtkDataArray), intent(inout) :: this
+    integer(id), intent(in) :: i
+    integer(ip), intent(in) :: j
+    real(rp), intent(in) :: value
+    logical, optional, intent(out) :: ok
+    logical :: success
+
+    success = set_component_c(this%GetInternalHandle(), int(i,c_long_long), int(j,c_int), real(value,c_double)) == 1
+    call check_write(success, ok)
+end subroutine
+
+subroutine check_write(success, ok)
+    logical, intent(in) :: success
+    logical, optional, intent(out) :: ok
+
+    if (present(ok)) then
+        ok = success
+    else if (.not. success) then
+        error stop 'vtkDataArray invalid handle, tuple index, component or tuple width'
+    end if
+end subroutine
+
+subroutine da_get_tuple(this, i, values, ok)
+    class(vtkDataArray), intent(in) :: this
+    integer(id), intent(in) :: i
+    real(rp), intent(out) :: values(:)
+    logical, optional, intent(out) :: ok
+    real(c_double) :: native(size(values))
+    logical :: success
+
+    success = get_tuple_c(this%GetInternalHandle(), int(i,c_long_long), native, size(values,kind=c_int)) == 1
+    values = 0._rp
+    if (success) values = real(native,rp)
+    call check_write(success, ok)
+end subroutine
+
+subroutine da_set_tuple(this, i, values, ok)
+    class(vtkDataArray), intent(inout) :: this
+    integer(id), intent(in) :: i
+    real(rp), intent(in) :: values(:)
+    logical, optional, intent(out) :: ok
+    real(c_double) :: native(size(values))
+    logical :: success
+
+    native = real(values,c_double)
+    success = set_tuple_c(this%GetInternalHandle(), int(i,c_long_long), native, size(values,kind=c_int)) == 1
+    call check_write(success, ok)
+end subroutine
+
 subroutine da_range(this, bounds, component, ok)
     class(vtkDataArray), intent(in) :: this
     real(rp), intent(out) :: bounds(2)

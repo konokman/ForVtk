@@ -18,10 +18,10 @@ Mevcut type-bound bildirim envanterinden çıkarılan kullanıcıya yönelik isi
 | `vtkFeatureEdges` | `vtkFeatureEdges_m.f90` | `New`, `SetInputData`, `Update`, `GetOutput`, `SetFeatureAngle`, `GetFeatureAngle`, `SetBoundaryEdges`, `GetBoundaryEdges`, `BoundaryEdgesOn`, `BoundaryEdgesOff`, `SetFeatureEdges`, `GetFeatureEdges`, `FeatureEdgesOn`, `FeatureEdgesOff`, `SetManifoldEdges`, `GetManifoldEdges`, `ManifoldEdgesOn`, `ManifoldEdgesOff`, `SetNonManifoldEdges`, `GetNonManifoldEdges`, `NonManifoldEdgesOn`, `NonManifoldEdgesOff`, `SetColoring`, `GetColoring`, `ColoringOn`, `ColoringOff`, `ExtractAllEdgeTypesOn`, `ExtractAllEdgeTypesOff` |
 | `ForVtkPVDSeriesViewer` | `ForVtkPVDSeriesViewer_m.f90` | `Run`, `Validate` |
 | `vtkActor` | `vtkActor_m.f90` | `New`, `SetMapper`, `GetProperty`, `ForVtkHasMapper` |
-| `vtkCellDataToPointData` | `vtkCellDataToPointData_m.f90` | `New`, `SetInputData`, `Update`, `GetOutput`, `PassCellDataOn` |
-| `vtkCellData` | `vtkCellData_m.f90` | `New`, `AddArray`, `GetNumberOfArrays`, `GetArrayName`, `GetArray`, `GetAbstractArray`, `SetScalars` |
+| `vtkCellDataToPointData` | `vtkCellDataToPointData_m.f90` | `New`, `SetInputData`, `Update`, `GetOutput`, `SetPassCellData`, `GetPassCellData`, `PassCellDataOn`, `PassCellDataOff` |
+| `vtkCellData` | `vtkCellData_m.f90` | `New`, `AddArray`, `GetNumberOfArrays`, `GetArrayName`, `GetArray`, `GetAbstractArray`, `SetScalars`, `RemoveArray`, `SetActiveScalars` |
 | `vtkContourFilter` | `vtkContourFilter_m.f90` | `New`, `SetInputData`, `SetValue`, `SetInputArrayToProcess`, `GetValue`, `GetNumberOfContours`, `GenerateValues`, `Update`, `GetOutput` |
-| `vtkDataArray` | `vtkDataArray_m.f90` | `GetRange`, `GetNumberOfComponents`, `GetNumberOfTuples`, `GetComponent`, `GetTuple3` |
+| `vtkDataArray` | `vtkDataArray_m.f90` | `GetRange`, `GetNumberOfComponents`, `GetNumberOfTuples`, `GetComponent`, `GetTuple3`, `GetTuple`, `SetTuple`, `SetComponent` |
 | `vtkDataSetMapper` | `vtkDataSetMapper_m.f90` | `New`, `SetInputData`, `ForVtkIsColorArraySelected`, `SetColorModeToMapScalars`, `ForVtkGetColorMode`, `ForVtkGetScalarMode`, `ForVtkGetScalarRange`, `ScalarVisibilityOn`, `ScalarVisibilityOff`, `SetScalarModeToUsePointFieldData`, `SetScalarModeToUseCellFieldData`, `SelectColorArray`, `SetLookupTable`, `SetScalarRange`, `ForVtkGetInputNumberOfPoints` |
 | `vtkDataSetReader` | `vtkDataSetReader_m.f90` | `New`, `SetFileName`, `Update`, `GetDataSetType`, `GetOutput` |
 | `vtkDataSetWriter` | `vtkDataSetWriter_m.f90` | `New`, `SetFileName`, `SetInputData`, `SetFileTypeToASCII`, `SetFileTypeToBinary`, `Write` |
@@ -33,11 +33,11 @@ Mevcut type-bound bildirim envanterinden çıkarılan kullanıcıya yönelik isi
 | `vtkMultiBlockDataSet` | `vtkMultiBlockDataSet_m.f90` | `New`, `SetNumberOfBlocks`, `GetNumberOfBlocks`, `SetBlock`, `GetBlock`, `GetBlockType`, `SetBlockName`, `GetBlockName` |
 | `vtkOBJExporter` | `vtkOBJExporter_m.f90` | `New`, `SetFilePrefix`, `for_SetInputData`, `Write` |
 | `vtkOBJReader` | `vtkOBJReader_m.f90` | `New`, `SetFileName`, `Update`, `GetOutput` |
-| `vtkObjectHandle` | `vtkObjectHandle_m.f90` | `GetInternalHandle`, `AdoptInternalHandle`, `RetainReferenceFrom`, `Delete`, `CopyAssignmentMetadataFrom` |
+| `vtkObjectHandle` | `vtkObjectHandle_m.f90` | `Modified`, `GetMTime`, `GetInternalHandle`, `AdoptInternalHandle`, `RetainReferenceFrom`, `Delete`, `CopyAssignmentMetadataFrom` |
 | `vtkPLYReader` | `vtkPLYReader_m.f90` | `New`, `SetFileName`, `Update`, `GetOutput` |
 | `vtkPLYWriter` | `vtkPLYWriter_m.f90` | `New`, `SetFileName`, `SetInputData`, `SetFileTypeToASCII`, `SetFileTypeToBinary`, `Write` |
-| `vtkPointData` | `vtkPointData_m.f90` | `New`, `AddArray`, `GetNumberOfArrays`, `GetArrayName`, `GetArray`, `GetAbstractArray`, `SetScalars`, `SetActiveScalars` |
-| `vtkPoints` | `vtkPoints_m.f90` | `New`, `InsertNextPoint`, `GetPoint`, `SetPoint`, `GetNumberOfPoints`, `GetDataType` |
+| `vtkPointData` | `vtkPointData_m.f90` | `New`, `AddArray`, `GetNumberOfArrays`, `GetArrayName`, `GetArray`, `GetAbstractArray`, `SetScalars`, `SetActiveScalars`, `RemoveArray` |
+| `vtkPoints` | `vtkPoints_m.f90` | `New`, `InsertNextPoint`, `GetPoint`, `SetPoint`, `GetNumberOfPoints`, `GetDataType`, `SetNumberOfPoints` |
 | `vtkPolyDataMapper` | `vtkPolyDataMapper_m.f90` | `New`, `SetInputConnection`, `SetInputData`, `SetScalarModeToUsePointFieldData`, `SelectColorArray`, `SetLookupTable`, `SetScalarRange`, `UseLookupTableScalarRangeOn`, `ScalarVisibilityOn` |
 | `vtkPolyData` | `vtkPolyData_m.f90` | `New`, `InsertNextCell`, `SetPoints`, `GetPoints`, `GetNumberOfPoints`, `GetNumberOfCells`, `ForVtkInsertNextVertex`, `ForVtkInsertNextLine`, `ForVtkInsertNextTriangle`, `GetPointData`, `GetCellData`, `ForVtkCopyPointData`, `ForVtkCopyCellData`, `GetCellType`, `GetCellPointIds` |
 | `vtkProbeFilter` | `vtkProbeFilter_m.f90` | `New`, `SetInputData`, `SetSourceData`, `Update`, `GetOutput` |

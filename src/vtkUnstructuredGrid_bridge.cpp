@@ -95,3 +95,90 @@ API void fv_grid_setcelldata(void* g,void* d){
 }
 #undef API
 }
+
+#include <limits>
+extern "C" __declspec(dllexport) void vtkUnstructuredGrid_Initialize(void* grid)
+{
+    if (grid) static_cast<vtkUnstructuredGrid*>(grid)->Initialize();
+}
+
+extern "C" __declspec(dllexport) int vtkUnstructuredGrid_AllocateExact(
+    void* grid, long long numCells, long long connectivitySize)
+{
+    // Reserve space for the final offset as well as the cell ids.
+    constexpr auto limit = (std::numeric_limits<vtkIdType>::max)() / sizeof(vtkIdType);
+    if (!grid || numCells < 0 || connectivitySize < 0 ||
+        static_cast<unsigned long long>(numCells) >= limit ||
+        static_cast<unsigned long long>(connectivitySize) > limit) return 0;
+    try {
+        return static_cast<vtkUnstructuredGrid*>(grid)->AllocateExact(
+            static_cast<vtkIdType>(numCells), static_cast<vtkIdType>(connectivitySize)) ? 1 : 0;
+    } catch (...) { return 0; }
+}
+
+#include <vtkCellArray.h>
+namespace {
+vtkIdType linearWidth(int type)
+{
+    vtkIdType width;
+    switch (type) {
+        case VTK_VERTEX: width=1; break;
+        case VTK_LINE: width=2; break;
+        case VTK_TRIANGLE: width=3; break;
+        case VTK_PIXEL: case VTK_QUAD: case VTK_TETRA: width=4; break;
+        case VTK_PYRAMID: width=5; break;
+        case VTK_WEDGE: width=6; break;
+        case VTK_VOXEL: case VTK_HEXAHEDRON: width=8; break;
+        default: return 0;
+    }
+    return width;
+}
+
+bool validCells(vtkUnstructuredGrid* grid, vtkCellArray* cells, int type, const int* types)
+{
+    if (!grid || !cells || !cells->IsValid()) return false;
+    const auto np=grid->GetNumberOfPoints();
+    if (!types && !linearWidth(type)) return false;
+    for (vtkIdType i=0; i<cells->GetNumberOfCells(); ++i) {
+        const auto width=linearWidth(types ? types[i] : type);
+        if (!width) return false;
+        vtkIdType n=0;
+        const vtkIdType* ids=nullptr;
+        cells->GetCellAtId(i,n,ids);
+        if (n!=width || !ids) return false;
+        for (vtkIdType k=0; k<n; ++k)
+            if (ids[k]<0 || ids[k]>=np) return false;
+    }
+    return true;
+}
+}
+
+extern "C" __declspec(dllexport) int vtkUnstructuredGrid_SetCells(void* g, int type, void* p)
+{
+    auto* grid=static_cast<vtkUnstructuredGrid*>(g);
+    auto* cells=static_cast<vtkCellArray*>(p);
+    try {
+        if (!validCells(grid,cells,type,nullptr)) return 0;
+        grid->SetCells(type,cells);
+        return 1;
+    } catch (...) { return 0; }
+}
+
+extern "C" __declspec(dllexport) int vtkUnstructuredGrid_SetCells_Types(
+    void* g, long long count, const int* types, void* p)
+{
+    auto* grid=static_cast<vtkUnstructuredGrid*>(g);
+    auto* cells=static_cast<vtkCellArray*>(p);
+    if (!grid || !cells || count<0 || count!=cells->GetNumberOfCells() || (count && !types)) return 0;
+    try {
+        if (count==0) {
+            grid->SetCells(VTK_VERTEX,cells);
+            return 1;
+        }
+        if (!validCells(grid,cells,0,types)) return 0;
+        // VTK accepts int*. Keep the Fortran input read-only.
+        std::vector<int> native(types,types+count);
+        grid->SetCells(native.data(),cells);
+        return 1;
+    } catch (...) { return 0; }
+}

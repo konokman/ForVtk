@@ -5,12 +5,14 @@ use vtkObjectHandle_m, only: vtkObjectHandle
 use ForVtkObjectHandleABI_m, only: c_data_add
 use ForVtkObjectHandleABI_m, only: c_data_new
 use ForVtkObjectHandleABI_m, only: c_data_scalars
+use vtkUnsignedCharArray_m, only: vtkUnsignedCharArray
 use vtkDoubleArray_m,only:vtkDoubleArray
 use vtkDataArray_m,only:vtkDataArray
 use vtkStringArray_m, only: vtkStringArray
 use vtk_generic_array_abi_m,only: c_generic_get_array
 use vtkAbstractArray_m, only: ForVtkGetStringArrayFromFieldData
 use iso_c_binding,only:c_associated,c_null_char,c_ptr,c_int
+use vtk_generic_array_abi_m, only: remove_name_c, remove_index_c
 implicit none
 private
 public :: vtkCellData
@@ -19,7 +21,10 @@ contains
 procedure :: New => data_new
 procedure, private :: AddDoubleArray => data_add
 procedure, private :: AddStringArray => data_add_string
-generic :: AddArray => AddDoubleArray, AddStringArray
+procedure, private :: AddBytes => add_bytes
+generic :: AddArray => AddDoubleArray, AddStringArray, AddBytes
+procedure, private :: remove_name, remove_index
+generic :: RemoveArray => remove_name, remove_index
 procedure :: GetNumberOfArrays => data_number_of_arrays
 procedure :: GetArrayName => data_array_name
 procedure, private :: GetDoubleArray => data_get
@@ -27,10 +32,18 @@ procedure, private :: GetGenericArray => data_get_generic
 procedure, private :: GetIndexedArray => data_get_indexed
 generic :: GetArray => GetDoubleArray, GetGenericArray, GetIndexedArray
 procedure :: GetAbstractArray => data_get_abstract
+procedure :: SetActiveScalars => cell_active
 procedure :: SetScalars => data_setscalars
 end type
 
 interface
+    function cell_active_c(p, name) result(index) bind(C, name="vtkCellData_SetActiveScalars")
+        use iso_c_binding, only: c_ptr, c_int, c_char
+        type(c_ptr), value :: p
+        character(kind=c_char), intent(in) :: name(*)
+        integer(c_int) :: index
+    end function
+
     function c_get_indexed(p, index) bind(C, name="fv_datasetattributes_get_array_index") result(q)
         import c_ptr, c_int
         type(c_ptr), value :: p
@@ -68,11 +81,52 @@ interface
  end function
 end interface
 
+interface
+    function add_bytes_c(p,a) result(idx) bind(C,name="vtkDataSetAttributes_AddUnsignedCharArray")
+        import c_ptr,c_int
+        type(c_ptr), value :: p,a
+        integer(c_int) :: idx
+    end function
+end interface
 contains
+function add_bytes(this,array) result(idx)
+    class(vtkCellData), intent(inout) :: this
+    type(vtkUnsignedCharArray), intent(in) :: array
+    integer(ip) :: idx
+    idx=int(add_bytes_c(this%GetInternalHandle(),array%GetInternalHandle()),ip)
+end function
 subroutine data_new(this)
 class(vtkCellData),intent(inout)::this
 call this%AdoptInternalHandle(c_data_new(2))
 end subroutine
+subroutine cell_active(this, name, ok)
+    class(vtkCellData), intent(inout) :: this
+    character(*), intent(in) :: name
+    logical, intent(out) :: ok
+
+    ok = cell_active_c(this%GetInternalHandle(), trim(name)//c_null_char) >= 0
+end subroutine
+
+subroutine remove_name(this, name, ok)
+    class(vtkCellData), intent(inout) :: this
+    character(*), intent(in) :: name
+    logical, optional, intent(out) :: ok
+    integer(c_int) :: status
+
+    status = remove_name_c(this%GetInternalHandle(), trim(name)//c_null_char)
+    if (present(ok)) ok = status == 1
+end subroutine
+
+subroutine remove_index(this, index, ok)
+    class(vtkCellData), intent(inout) :: this
+    integer(ip), intent(in) :: index
+    logical, optional, intent(out) :: ok
+    integer(c_int) :: status
+
+    status = remove_index_c(this%GetInternalHandle(), int(index,c_int))
+    if (present(ok)) ok = status == 1
+end subroutine
+
 function data_add(this,a) result(n)
 class(vtkCellData),intent(inout)::this
 type(vtkDoubleArray),intent(in)::a

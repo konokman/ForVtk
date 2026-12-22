@@ -24,8 +24,18 @@ public :: c_struct_getpoints,c_struct_np,c_struct_nc,c_struct_pointdata,c_struct
 public :: c_struct_setpointdata,c_struct_setcelldata,c_struct_setcoords,c_struct_getcoords
 public :: c_struct_reader_new,c_struct_reader_file,c_struct_reader_update,c_struct_reader_output
 public :: c_struct_writer_new,c_struct_writer_file,c_struct_writer_input,c_struct_writer_write
-public :: c_register
+public :: c_register, c_object_modified, c_object_mtime
 interface
+    subroutine c_object_modified(p) bind(C, name="vtkObject_Modified")
+        import c_ptr
+        type(c_ptr), value :: p
+    end subroutine
+
+    function c_object_mtime(p) result(stamp) bind(C, name="vtkObject_GetMTime")
+        import c_ptr, c_long_long
+        type(c_ptr), value :: p
+        integer(c_long_long) :: stamp
+    end function
  subroutine c_register(p) bind(c,name="fv_register")
  import c_ptr
  type(c_ptr),value::p
@@ -495,7 +505,8 @@ end module ForVtkObjectHandleABI_m
 
 module vtkObjectHandle_m
 use iso_c_binding
-use ForVtkObjectHandleABI_m, only: c_register, c_delete
+use vtk_precision_m, only: id
+use ForVtkObjectHandleABI_m, only: c_register, c_delete, c_object_modified, c_object_mtime
 implicit none
 private
 public :: vtkObjectHandle
@@ -506,12 +517,29 @@ contains
     procedure, public :: AdoptInternalHandle => base_adopt_handle
     procedure, public :: RetainReferenceFrom => base_retain_reference_from
     procedure, public :: Delete => base_delete
+    procedure, public :: Modified => object_modified
+    procedure, public :: GetMTime => object_mtime
     procedure, private :: base_assign_reference
     generic, public :: assignment(=) => base_assign_reference
     procedure, public :: CopyAssignmentMetadataFrom => base_copy_assignment_metadata
     final :: base_final
 end type
 contains
+! Notify VTK once after a batch of changes to this object.
+subroutine object_modified(this)
+    class(vtkObjectHandle), intent(inout) :: this
+
+    if (c_associated(this%handle)) call c_object_modified(this%handle)
+end subroutine object_modified
+
+function object_mtime(this) result(stamp)
+    class(vtkObjectHandle), intent(in) :: this
+    integer(id) :: stamp
+
+    stamp = 0_id
+    if (c_associated(this%handle)) stamp = int(c_object_mtime(this%handle), id)
+end function object_mtime
+
 function base_get_handle(this) result(p)
 class(vtkObjectHandle),intent(in)::this
 type(c_ptr)::p
