@@ -1,8 +1,8 @@
 module vtkStreamTracer_m
-    use iso_c_binding, only: c_ptr, c_associated, c_int, c_char, c_null_char, c_double
+    use iso_c_binding, only: c_ptr, c_associated, c_int, c_char, c_null_char, c_double, c_long_long
     use vtkObjectHandle_m, only: vtkObjectHandle
     use vtkUnstructuredGrid_m, only: vtkUnstructuredGrid
-    use vtk_precision_m, only: ip, rp
+    use vtk_precision_m, only: ip, rp, id
     use vtkPolyData_m, only: vtkPolyData
     implicit none
     private
@@ -23,6 +23,12 @@ module vtkStreamTracer_m
         procedure :: SetIntegrationDirectionToBackward => backward
         procedure :: SetIntegratorTypeToRungeKutta4 => rk4
         procedure :: SetIntegrationDirectionToBoth => both
+        ! The limit is passed to VTK unchanged. The VTK 9.6 header states that
+        ! one step more than MaximumNumberOfSteps is generated.
+        procedure :: SetMaximumNumberOfSteps => set_max_steps
+        procedure :: GetMaximumNumberOfSteps => get_max_steps
+        procedure :: SetTerminalSpeed => set_terminal_speed
+        procedure :: GetTerminalSpeed => get_terminal_speed
     end type
 
     interface
@@ -84,6 +90,26 @@ module vtkStreamTracer_m
             import :: c_ptr
             type(c_ptr), value :: p, data
         end subroutine
+        subroutine set_max_steps_c(p, steps) bind(c, name="vtkStreamTracer_SetMaximumNumberOfSteps")
+            import :: c_ptr, c_long_long
+            type(c_ptr), value :: p
+            integer(c_long_long), value :: steps
+        end subroutine
+        function get_max_steps_c(p) bind(c, name="vtkStreamTracer_GetMaximumNumberOfSteps") result(steps)
+            import :: c_ptr, c_long_long
+            type(c_ptr), value :: p
+            integer(c_long_long) :: steps
+        end function
+        subroutine set_terminal_speed_c(p, speed) bind(c, name="vtkStreamTracer_SetTerminalSpeed")
+            import :: c_ptr, c_double
+            type(c_ptr), value :: p
+            real(c_double), value :: speed
+        end subroutine
+        function get_terminal_speed_c(p) bind(c, name="vtkStreamTracer_GetTerminalSpeed") result(speed)
+            import :: c_ptr, c_double
+            type(c_ptr), value :: p
+            real(c_double) :: speed
+        end function
     end interface
 contains
     subroutine filter_new(this)
@@ -171,4 +197,28 @@ contains
         if (.not. c_associated(source%GetInternalHandle())) return
         call source_c(this%GetInternalHandle(), source%GetInternalHandle())
     end subroutine
+
+    subroutine set_max_steps(this, steps)
+        class(vtkStreamTracer), intent(inout) :: this
+        integer(id), intent(in) :: steps
+        if (c_associated(this%GetInternalHandle())) &
+            call set_max_steps_c(this%GetInternalHandle(), int(steps,c_long_long))
+    end subroutine
+
+    integer(id) function get_max_steps(this) result(steps)
+        class(vtkStreamTracer), intent(in) :: this
+        steps = int(get_max_steps_c(this%GetInternalHandle()),id)
+    end function
+
+    subroutine set_terminal_speed(this, speed)
+        class(vtkStreamTracer), intent(inout) :: this
+        real(rp), intent(in) :: speed
+        if (c_associated(this%GetInternalHandle())) &
+            call set_terminal_speed_c(this%GetInternalHandle(), real(speed,c_double))
+    end subroutine
+
+    real(rp) function get_terminal_speed(this) result(speed)
+        class(vtkStreamTracer), intent(in) :: this
+        speed = real(get_terminal_speed_c(this%GetInternalHandle()),rp)
+    end function
 end module

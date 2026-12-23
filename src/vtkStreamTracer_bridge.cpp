@@ -69,4 +69,20 @@ FV_API void vtkStreamTracer_SetIntegrationDirectionToBoth(void* p) {
 FV_API void vtkStreamTracer_SetIntegratorTypeToRungeKutta4(void* p) {
     if (p) static_cast<vtkStreamTracer*>(p)->SetIntegratorTypeToRungeKutta4();
 }
+
+FV_API void vtkStreamTracer_SetMaximumNumberOfSteps(void* p, long long steps) {
+    if (p) static_cast<vtkStreamTracer*>(p)->SetMaximumNumberOfSteps(static_cast<vtkIdType>(steps));
+}
+
+FV_API long long vtkStreamTracer_GetMaximumNumberOfSteps(void* p) {
+    return p ? static_cast<vtkStreamTracer*>(p)->GetMaximumNumberOfSteps() : 0;
+}
+
+FV_API void vtkStreamTracer_SetTerminalSpeed(void* p, double speed) {
+    if (p) static_cast<vtkStreamTracer*>(p)->SetTerminalSpeed(speed);
+}
+
+FV_API double vtkStreamTracer_GetTerminalSpeed(void* p) {
+    return p ? static_cast<vtkStreamTracer*>(p)->GetTerminalSpeed() : 0;
+}
 }
