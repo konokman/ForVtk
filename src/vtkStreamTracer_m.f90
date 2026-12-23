@@ -22,6 +22,7 @@ module vtkStreamTracer_m
         procedure :: SetIntegrationDirectionToForward => forward
         procedure :: SetIntegrationDirectionToBackward => backward
         procedure :: SetIntegratorTypeToRungeKutta4 => rk4
+        procedure :: SetIntegrationDirectionToBoth => both
     end type
 
     interface
@@ -69,6 +70,10 @@ module vtkStreamTracer_m
         end subroutine
         subroutine backward_c(p) bind(c, name="vtkStreamTracer_SetIntegrationDirectionToBackward")
             import :: c_ptr, c_double
+            type(c_ptr), value :: p
+        end subroutine
+        subroutine both_c(p) bind(c, name="vtkStreamTracer_SetIntegrationDirectionToBoth")
+            import :: c_ptr
             type(c_ptr), value :: p
         end subroutine
         subroutine rk4_c(p) bind(c, name="vtkStreamTracer_SetIntegratorTypeToRungeKutta4")
@@ -145,6 +150,11 @@ contains
         class(vtkStreamTracer), intent(inout) :: this
         if (c_associated(this%GetInternalHandle())) &
             call backward_c(this%GetInternalHandle())
+    end subroutine
+
+    subroutine both(this)
+        class(vtkStreamTracer), intent(inout) :: this
+        if (c_associated(this%GetInternalHandle())) call both_c(this%GetInternalHandle())
     end subroutine
 
     subroutine rk4(this)

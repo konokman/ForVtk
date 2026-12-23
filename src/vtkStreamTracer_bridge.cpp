@@ -62,6 +62,10 @@ FV_API void vtkStreamTracer_SetIntegrationDirectionToBackward(void* p) {
     if (p) static_cast<vtkStreamTracer*>(p)->SetIntegrationDirectionToBackward();
 }
 
+FV_API void vtkStreamTracer_SetIntegrationDirectionToBoth(void* p) {
+    if (p) static_cast<vtkStreamTracer*>(p)->SetIntegrationDirectionToBoth();
+}
+
 FV_API void vtkStreamTracer_SetIntegratorTypeToRungeKutta4(void* p) {
     if (p) static_cast<vtkStreamTracer*>(p)->SetIntegratorTypeToRungeKutta4();
 }

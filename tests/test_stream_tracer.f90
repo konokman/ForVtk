@@ -48,11 +48,17 @@ program test_stream
     case ('backward', 'rot_backward')
         sense = -1._rp
         call tracer%SetIntegrationDirectionToBackward()
+    case ('both')
+        call tracer%SetIntegrationDirectionToBoth()
     case default
         error stop 'direction'
     end select
 
-    seed = [1._rp - sense*0.5_rp, 0.5_rp, 0.5_rp]
+    if (direction == 'both') then
+        seed = [0.75_rp, 0.5_rp, 0.5_rp]
+    else
+        seed = [1._rp - sense*0.5_rp, 0.5_rp, 0.5_rp]
+    end if
     if (rotating) seed = center + [radius, 0._rp, 0._rp]
     if (direction == 'multi') then
         call set_seeds()
@@ -65,7 +71,7 @@ program test_stream
         call tracer%SetMaximumPropagation(pi*radius)
     else
         call tracer%SetInitialIntegrationStep(0.1_rp)
-        call tracer%SetMaximumPropagation(1._rp)
+        call tracer%SetMaximumPropagation(merge(0.5_rp, 1._rp, direction == 'both'))
     end if
     call tracer%Update()
     call tracer%GetOutput(path)
@@ -79,6 +85,8 @@ program test_stream
 
     if (direction == 'multi') then
         call verify_lines()
+    else if (direction == 'both') then
+        call verify_both()
     else if (rotating) then
         call verify_rotation()
     else
@@ -89,6 +97,43 @@ program test_stream
     call points%Delete()
     call path%Delete()
 contains
+    subroutine verify_both()
+        integer(id), allocatable :: ids(:)
+        integer(id) :: cell, j, point
+        real(rp) :: sign_of_time, last_time, pos(3), time
+        logical :: forward_seen, backward_seen
+
+        if (path%GetNumberOfCells() /= 2_id) error stop 'both line count'
+        forward_seen = .false.
+        backward_seen = .false.
+        do cell = 0_id, 1_id
+            call path%GetCellPointIds(cell,ids)
+            if (size(ids) < 2) error stop 'both short line'
+            ! Determine the direction from the line, independent of cell order.
+            do j = 1_id, size(ids,kind=id)
+                point = ids(j)
+                if (point < 0_id .or. point >= n) error stop 'both point id'
+                call points%GetPoint(point,pos,ok)
+                if (.not. ok) error stop 'both position'
+                time = times%GetComponent(point,0_ip)
+                if (j == 1_id) then
+                    if (.not. (abs(time) < tol .and. norm2(pos-seed) < tol)) error stop 'both seed'
+                else
+                    if (j == 2_id) sign_of_time = sign(1._rp,time)
+                    if (.not. (sign_of_time*(time-last_time) > 0._rp)) error stop 'both time order'
+                end if
+                if (.not. all(abs(pos-seed-[2._rp*time,0._rp,0._rp]) < tol)) error stop 'both trajectory'
+                last_time = time
+            end do
+            if (.not. (abs(time-sign_of_time*0.25_rp) < tol)) error stop 'both end time'
+            if (.not. (abs(pos(1)-seed(1)-sign_of_time*0.5_rp) < tol)) error stop 'both endpoint'
+            if (time > 0._rp) forward_seen = .true.
+            if (time < 0._rp) backward_seen = .true.
+        end do
+        if (.not. (forward_seen .and. backward_seen)) error stop 'both missing direction'
+        print *, 'STREAM_BOTH_PASS lines=2 points=',n
+    end subroutine
+
     subroutine verify_rotation()
         integer(id), allocatable :: ids(:)
         integer(id) :: j, point
