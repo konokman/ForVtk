@@ -123,6 +123,7 @@ ForVtkLifecycleDiagnostics_m.f90
 ForVtkScalarHotkeys_m.f90
 vtkCutter_m.f90
 vtkStreamTracer_m.f90
+vtkStreamSurface_m.f90
 vtkPointPicker_m.f90
 vtkCellPicker_m.f90
 vtkTextActor_m.f90

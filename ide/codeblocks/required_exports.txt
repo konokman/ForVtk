@@ -1071,6 +1071,8 @@ vtkSphere_GetRadius
 vtkSphere_New
 vtkSphere_SetCenter
 vtkSphere_SetRadius
+vtkStreamSurface_New
+vtkStreamSurface_Update
 vtkStreamTracer_GetIntegratorType
 vtkStreamTracer_GetMaximumError
 vtkStreamTracer_GetMaximumIntegrationStep

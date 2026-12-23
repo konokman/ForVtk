@@ -102,6 +102,7 @@
       <File RelativePath="..\..\..\src\vtkUnstructuredGrid_m.f90" />
       <File RelativePath="..\..\..\src\vtkMeshQuality_m.f90" />
       <File RelativePath="..\..\..\src\vtkStreamTracer_m.f90" />
+      <File RelativePath="..\..\..\src\vtkStreamSurface_m.f90" />
       <File RelativePath="..\..\..\src\vtkPointPicker_m.f90" />
       <File RelativePath="..\..\..\src\vtkCellPicker_m.f90" />
       <File RelativePath="..\..\..\src\vtkTextActor_m.f90" />

@@ -157,6 +157,16 @@ foreach(mode IN ITEMS forward backward multi rot_forward rot_backward both steps
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 endforeach()
 
+add_executable(test_stream_surface "${CORE}/tests/test_stream_surface.f90")
+target_link_libraries(test_stream_surface PRIVATE ForVtk::fortran)
+foreach(mode IN ITEMS cylinder contract)
+  add_test(NAME surface_${mode} COMMAND test_stream_surface
+    "${CORE}/tests/data/stream_rotation.vtu" "${mode}")
+  set_property(TEST surface_${mode} PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:${VTK_BIN}"
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+endforeach()
+
 if(FORVTK_DISPLAY_CHECKS)
   add_library(pick_pixels SHARED "${CORE}/tests/test_pick_pixels.cpp")
   target_compile_features(pick_pixels PRIVATE cxx_std_17)
