@@ -39,6 +39,13 @@ program test_stream
     call reader%Delete()
     if (grid%GetNumberOfCells() /= 2_id) error stop 'input cells'
 
+    if (direction == 'rk45' .or. direction == 'rk45_limits') then
+        call prepare_ellipse()
+        if (direction == 'rk45') call verify_rk45()
+        if (direction == 'rk45_limits') call verify_rk45_limits()
+        stop
+    end if
+
     if (direction == 'steps' .or. direction == 'stagnation') then
         call prepare_limits()
         if (direction == 'steps') call verify_steps()
@@ -106,6 +113,257 @@ program test_stream
     call points%Delete()
     call path%Delete()
 contains
+    subroutine prepare_ellipse()
+        type(vtkStreamTracer) :: unset
+        type(vtkPointData) :: input_fields
+        type(vtkDataArray) :: velocity
+        integer(id) :: k
+
+        call unset%SetIntegratorTypeToRungeKutta45()
+        call unset%SetIntegratorTypeToRungeKutta2()
+        call unset%SetMaximumError(1._rp)
+        call unset%SetMinimumIntegrationStep(1._rp)
+        call unset%SetMaximumIntegrationStep(1._rp)
+        if (unset%GetIntegratorType() /= 0_ip) error stop 'null type'
+        if (unset%GetMaximumError() /= 0._rp) error stop 'null error'
+        if (unset%GetMinimumIntegrationStep() /= 0._rp) error stop 'null minimum'
+        if (unset%GetMaximumIntegrationStep() /= 0._rp) error stop 'null maximum'
+
+        ! Linear field, exact in the trilinear cells. Streamlines are ellipses:
+        ! ((x-1)/0.9)**2 + ((y-0.5)/0.3)**2 = constant.
+        call grid%GetPointData(input_fields)
+        call input_fields%GetArray('Velocity',velocity)
+        call grid%GetPoints(points)
+        do k = 0_id, grid%GetNumberOfPoints()-1_id
+            call points%GetPoint(k,xyz,ok)
+            if (.not. ok) error stop 'ellipse point'
+            call velocity%SetTuple(k,[-3*(xyz(2)-0.5_rp),(xyz(1)-1._rp)/3,0._rp],ok)
+            if (.not. ok) error stop 'ellipse velocity'
+        end do
+        call points%Delete()
+        call velocity%Delete()
+        call input_fields%Delete()
+
+        call tracer%New()
+        if (tracer%GetIntegratorType() /= 0_ip) error stop 'default type'
+        if (.not. close_to(tracer%GetMaximumError(),1.e-6_rp)) error stop 'default error'
+        if (.not. close_to(tracer%GetMinimumIntegrationStep(),0.01_rp)) error stop 'default minimum'
+        if (.not. close_to(tracer%GetMaximumIntegrationStep(),1._rp)) error stop 'default maximum'
+        call tracer%SetInputData(grid)
+        call grid%Delete()
+        call tracer%SetInputArrayToProcess(0_ip,0_ip,0_ip,FIELD_ASSOCIATION_POINTS,'Velocity')
+        seed = [1.9_rp,0.5_rp,0.5_rp]
+        call tracer%SetStartPosition(seed)
+        call tracer%SetInitialIntegrationStep(0.02_rp)
+        call tracer%SetMaximumPropagation(4._rp)
+    end subroutine
+
+    subroutine verify_rk45()
+        real(rp) :: loose, tight, fixed, back, twin, gaps(2), length, unused
+        integer(id) :: n_loose, n_tight, n_fixed, n_back, n_twin
+
+        call tracer%SetIntegratorTypeToRungeKutta45()
+        if (tracer%GetIntegratorType() /= 2_ip) error stop 'rk45 type'
+        call set_control(1.e-4_rp, 1.e-4_rp, 0.1_rp)
+        call trace_ellipse(1_id, n_loose, loose, gaps, unused)
+        call set_control(1.e-7_rp, 1.e-4_rp, 0.1_rp)
+        call trace_ellipse(1_id, n_tight, tight, gaps, length)
+        print *, 'RK45 tolerance 1e-4: points=',n_loose,' error=',loose
+        print *, 'RK45 tolerance 1e-7: points=',n_tight,' error=',tight
+        print *, 'interior gaps min/max=',gaps
+        if (.not. (loose < 1.e-3_rp)) error stop 'loose accuracy'
+        if (.not. (tight < 5.e-6_rp)) error stop 'tight accuracy'
+        if (.not. (loose > 20*tight)) error stop 'tolerance has no effect'
+        if (n_tight <= n_loose) error stop 'tolerance has no cost'
+        if (.not. (gaps(2) > 2*gaps(1))) error stop 'steps do not adapt'
+
+        call tracer%SetIntegrationDirectionToBackward()
+        call trace_ellipse(1_id, n_back, back, gaps, unused)
+        if (.not. (back < 5.e-6_rp)) error stop 'backward accuracy'
+        call tracer%SetIntegrationDirectionToBoth()
+        call trace_ellipse(2_id, n_twin, twin, gaps, unused)
+        if (.not. (twin < 5.e-6_rp)) error stop 'both accuracy'
+        if (n_twin /= n_tight+n_back) error stop 'both point count'
+
+        ! Fixed RK4 steps with the mean adaptive step length.
+        call tracer%SetIntegrationDirectionToForward()
+        call tracer%SetIntegratorTypeToRungeKutta4()
+        call tracer%SetInitialIntegrationStep(length/real(n_tight-1_id,rp)/sqrt(3._rp))
+        call trace_ellipse(1_id, n_fixed, fixed, gaps, unused)
+        print *, 'RK4 mean step:        points=',n_fixed,' error=',fixed
+        if (.not. (fixed > 10*tight)) error stop 'no gain over fixed steps'
+
+        call tracer%GetOutput(path)
+        call tracer%Delete()
+        if (path%GetNumberOfPoints() /= n_fixed) error stop 'released rk45 filter'
+        call path%Delete()
+        print *, 'STREAM_RK45_PASS'
+    end subroutine
+
+    subroutine verify_rk45_limits()
+        real(rp), allocatable :: rk2_path(:,:), rk4_path(:,:), rk45_path(:,:), again(:,:)
+        real(rp) :: e2, e4, fine, coarse, gaps(2), wide_gap, repeat_error, unused
+        integer(id) :: count
+        type(vtkCellData) :: cells
+        type(vtkDataArray) :: reasons
+
+        ! A new filter uses RK2. Switch the same object through every solver.
+        call set_control(1.e-7_rp, 1.e-4_rp, 0.1_rp)
+        call trace_ellipse(1_id, count, e2, gaps, unused)
+        call store(rk2_path)
+        call tracer%SetIntegratorTypeToRungeKutta4()
+        if (tracer%GetIntegratorType() /= 1_ip) error stop 'switch rk4'
+        call trace_ellipse(1_id, count, e4, gaps, unused)
+        call store(rk4_path)
+        call tracer%SetIntegratorTypeToRungeKutta45()
+        if (tracer%GetIntegratorType() /= 2_ip) error stop 'switch rk45'
+        call trace_ellipse(1_id, count, fine, gaps, unused)
+        call store(rk45_path)
+        print *, 'step 0.02: RK2 error=',e2,' RK4 error=',e4,' RK45 error=',fine
+        if (.not. (e4 < e2/10)) error stop 'solver order'
+        if (same(rk2_path,rk4_path) .or. same(rk4_path,rk45_path)) error stop 'solver unchanged'
+
+        ! Returning to each solver reproduces its path. RK2 and RK4 ignore the
+        ! adaptive controls.
+        call set_control(1.e-2_rp, 0.03_rp, 0.05_rp)
+        call tracer%SetIntegratorTypeToRungeKutta2()
+        if (tracer%GetIntegratorType() /= 0_ip) error stop 'switch rk2'
+        call trace_ellipse(1_id, count, repeat_error, gaps, unused)
+        call store(again)
+        if (.not. same(rk2_path,again)) error stop 'rk2 changed'
+        call tracer%SetIntegratorTypeToRungeKutta4()
+        call trace_ellipse(1_id, count, repeat_error, gaps, unused)
+        call store(again)
+        if (.not. same(rk4_path,again)) error stop 'rk4 changed'
+        call tracer%SetIntegratorTypeToRungeKutta45()
+        call set_control(1.e-7_rp, 1.e-4_rp, 0.1_rp)
+        call trace_ellipse(1_id, count, repeat_error, gaps, unused)
+        call store(again)
+        if (.not. same(rk45_path,again)) error stop 'rk45 changed'
+
+        ! The maximum step bounds the point spacing.
+        call set_control(1.e-4_rp, 1.e-4_rp, 0.1_rp)
+        call trace_ellipse(1_id, count, repeat_error, gaps, unused)
+        wide_gap = gaps(2)
+        call set_control(1.e-4_rp, 1.e-4_rp, 0.05_rp)
+        call trace_ellipse(1_id, count, repeat_error, gaps, unused)
+        print *, 'largest gaps for maximum 0.1/0.05=',wide_gap,gaps(2)
+        if (.not. (gaps(2) <= 0.05_rp*sqrt(3._rp)+tol)) error stop 'maximum exceeded'
+        if (.not. (wide_gap > 0.05_rp*sqrt(3._rp)+tol)) error stop 'maximum has no effect'
+        if (.not. (wide_gap <= 0.1_rp*sqrt(3._rp)+tol)) error stop 'wide maximum exceeded'
+
+        ! A coarse minimum step overrides the requested tolerance.
+        call set_control(1.e-7_rp, 0.05_rp, 0.1_rp)
+        call trace_ellipse(1_id, count, coarse, gaps, unused)
+        print *, 'error for minimum 0.0001/0.05=',fine,coarse
+        if (.not. (coarse > fine)) error stop 'minimum has no effect'
+
+        ! The step limit also applies to accepted RK45 steps.
+        call set_control(1.e-7_rp, 1.e-4_rp, 0.1_rp)
+        call set_steps(3_id)
+        call tracer%Update()
+        call check_output(5_id, 1_id)
+        call path%GetCellData(cells)
+        call cells%GetArray('ReasonForTermination',reasons)
+        if (nint(reasons%GetComponent(0_id,0_ip),ip) /= 5_ip) error stop 'rk45 step reason'
+        call reasons%Delete()
+        call cells%Delete()
+        call set_steps(2000_id)
+
+        call set_control(1.e-7_rp, 0.2_rp, 0.1_rp)
+        call tracer%Update()
+        call check_output(1_id, 0_id)
+        call path%Delete()
+        call tracer%Delete()
+        print *, 'STREAM_RK45_LIMITS_PASS'
+    end subroutine
+
+    subroutine set_control(error, minimum, maximum)
+        real(rp), intent(in) :: error, minimum, maximum
+        call tracer%SetMaximumError(error)
+        call tracer%SetMinimumIntegrationStep(minimum)
+        call tracer%SetMaximumIntegrationStep(maximum)
+        if (.not. close_to(tracer%GetMaximumError(),error)) error stop 'error value'
+        if (.not. close_to(tracer%GetMinimumIntegrationStep(),minimum)) error stop 'minimum value'
+        if (.not. close_to(tracer%GetMaximumIntegrationStep(),maximum)) error stop 'maximum value'
+    end subroutine
+
+    logical function close_to(a, b)
+        real(rp), intent(in) :: a, b
+        close_to = abs(a-b) <= spacing(b)
+    end function
+
+    subroutine store(coords)
+        real(rp), allocatable, intent(out) :: coords(:,:)
+        integer(id) :: k
+        allocate(coords(3,path%GetNumberOfPoints()))
+        call path%GetPoints(points)
+        do k = 1_id, size(coords,2,kind=id)
+            call points%GetPoint(k-1_id,coords(:,k),ok)
+            if (.not. ok) error stop 'store point'
+        end do
+        call points%Delete()
+    end subroutine
+
+    logical function same(a, b)
+        real(rp), intent(in) :: a(:,:), b(:,:)
+        same = size(a,2) == size(b,2)
+        if (same) same = all(a == b)
+    end function
+
+    ! Update, then check seed, time order and flow sense of every line.
+    ! gaps holds the spacing range without the first and last step.
+    subroutine trace_ellipse(expected_lines, count, max_error, gaps, length)
+        integer(id), intent(in) :: expected_lines
+        integer(id), intent(out) :: count
+        real(rp), intent(out) :: max_error, gaps(2), length
+        integer(id), allocatable :: ids(:)
+        integer(id) :: cell, j, last
+        real(rp) :: before(3), gap, heading, last_time, time
+        logical :: seen(2)
+
+        call tracer%Update()
+        call tracer%GetOutput(path)
+        if (path%GetNumberOfCells() /= expected_lines) error stop 'ellipse lines'
+        count = path%GetNumberOfPoints()
+        call path%GetPoints(points)
+        call path%GetPointData(fields)
+        call fields%GetArray('IntegrationTime',times)
+        max_error = 0._rp
+        gaps = [huge(1._rp),0._rp]
+        length = 0._rp
+        seen = .false.
+        do cell = 0_id, expected_lines-1_id
+            call path%GetCellPointIds(cell,ids)
+            last = size(ids,kind=id)
+            if (last < 5_id) error stop 'ellipse sampling'
+            heading = sign(1._rp,times%GetComponent(ids(2),0_ip))
+            seen(merge(1,2,heading > 0._rp)) = .true.
+            do j = 1_id, last
+                call points%GetPoint(ids(j),xyz,ok)
+                if (.not. ok) error stop 'ellipse output point'
+                time = times%GetComponent(ids(j),0_ip)
+                if (j == 1_id) then
+                    if (.not. (norm2(xyz-seed) < tol .and. abs(time) < tol)) error stop 'ellipse seed'
+                else
+                    if (.not. (heading*(time-last_time) > 0._rp)) error stop 'ellipse time'
+                    if (j == 2_id .and. .not. (heading*(xyz(2)-0.5_rp) > 0._rp)) error stop 'ellipse sense'
+                    gap = norm2(xyz-before)
+                    length = length+gap
+                    if (j > 2_id .and. j < last) gaps = [min(gaps(1),gap),max(gaps(2),gap)]
+                end if
+                if (.not. (abs(xyz(3)-0.5_rp) < tol)) error stop 'ellipse plane'
+                max_error = max(max_error,abs(((xyz(1)-1._rp)/0.9_rp)**2+((xyz(2)-0.5_rp)/0.3_rp)**2-1._rp))
+                before = xyz
+                last_time = time
+            end do
+        end do
+        if (expected_lines == 2_id .and. .not. all(seen)) error stop 'ellipse directions'
+        call times%Delete()
+        call fields%Delete()
+        call points%Delete()
+    end subroutine
+
     subroutine prepare_limits()
         type(vtkStreamTracer) :: unset
         type(vtkPointData) :: input_fields

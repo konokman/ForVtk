@@ -85,4 +85,40 @@ FV_API void vtkStreamTracer_SetTerminalSpeed(void* p, double speed) {
 FV_API double vtkStreamTracer_GetTerminalSpeed(void* p) {
     return p ? static_cast<vtkStreamTracer*>(p)->GetTerminalSpeed() : 0;
 }
+
+FV_API void vtkStreamTracer_SetIntegratorTypeToRungeKutta2(void* p) {
+    if (p) static_cast<vtkStreamTracer*>(p)->SetIntegratorTypeToRungeKutta2();
+}
+
+FV_API void vtkStreamTracer_SetIntegratorTypeToRungeKutta45(void* p) {
+    if (p) static_cast<vtkStreamTracer*>(p)->SetIntegratorTypeToRungeKutta45();
+}
+
+FV_API int vtkStreamTracer_GetIntegratorType(void* p) {
+    return p ? static_cast<vtkStreamTracer*>(p)->GetIntegratorType() : 0;
+}
+
+FV_API void vtkStreamTracer_SetMaximumError(void* p, double error) {
+    if (p) static_cast<vtkStreamTracer*>(p)->SetMaximumError(error);
+}
+
+FV_API double vtkStreamTracer_GetMaximumError(void* p) {
+    return p ? static_cast<vtkStreamTracer*>(p)->GetMaximumError() : 0;
+}
+
+FV_API void vtkStreamTracer_SetMinimumIntegrationStep(void* p, double step) {
+    if (p) static_cast<vtkStreamTracer*>(p)->SetMinimumIntegrationStep(step);
+}
+
+FV_API double vtkStreamTracer_GetMinimumIntegrationStep(void* p) {
+    return p ? static_cast<vtkStreamTracer*>(p)->GetMinimumIntegrationStep() : 0;
+}
+
+FV_API void vtkStreamTracer_SetMaximumIntegrationStep(void* p, double step) {
+    if (p) static_cast<vtkStreamTracer*>(p)->SetMaximumIntegrationStep(step);
+}
+
+FV_API double vtkStreamTracer_GetMaximumIntegrationStep(void* p) {
+    return p ? static_cast<vtkStreamTracer*>(p)->GetMaximumIntegrationStep() : 0;
+}
 }

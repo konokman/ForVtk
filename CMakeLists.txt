@@ -511,7 +511,7 @@ if(FORVTK_BUILD_XML_REGRESSION)
 
   add_executable(test_stream_tracer "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_stream_tracer.f90")
   target_link_libraries(test_stream_tracer PRIVATE ForVtk::fortran)
-  foreach(mode IN ITEMS forward backward multi rot_forward rot_backward both steps stagnation)
+  foreach(mode IN ITEMS forward backward multi rot_forward rot_backward both steps stagnation rk45 rk45_limits)
     set(field uniform)
     if(mode MATCHES "^rot_")
       set(field rotation)

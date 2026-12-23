@@ -29,6 +29,16 @@ module vtkStreamTracer_m
         procedure :: GetMaximumNumberOfSteps => get_max_steps
         procedure :: SetTerminalSpeed => set_terminal_speed
         procedure :: GetTerminalSpeed => get_terminal_speed
+        procedure :: SetIntegratorTypeToRungeKutta2 => rk2
+        procedure :: SetIntegratorTypeToRungeKutta45 => rk45
+        procedure :: GetIntegratorType => get_integrator_type
+        ! Used by the adaptive RK45 solver. Step sizes are in cell lengths by default.
+        procedure :: SetMaximumError => set_max_error
+        procedure :: GetMaximumError => get_max_error
+        procedure :: SetMinimumIntegrationStep => set_min_step
+        procedure :: GetMinimumIntegrationStep => get_min_step
+        procedure :: SetMaximumIntegrationStep => set_max_step
+        procedure :: GetMaximumIntegrationStep => get_max_step
     end type
 
     interface
@@ -109,6 +119,49 @@ module vtkStreamTracer_m
             import :: c_ptr, c_double
             type(c_ptr), value :: p
             real(c_double) :: speed
+        end function
+        subroutine rk2_c(p) bind(c, name="vtkStreamTracer_SetIntegratorTypeToRungeKutta2")
+            import :: c_ptr
+            type(c_ptr), value :: p
+        end subroutine
+        subroutine rk45_c(p) bind(c, name="vtkStreamTracer_SetIntegratorTypeToRungeKutta45")
+            import :: c_ptr
+            type(c_ptr), value :: p
+        end subroutine
+        function get_integrator_type_c(p) bind(c, name="vtkStreamTracer_GetIntegratorType") result(kind_id)
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int) :: kind_id
+        end function
+        subroutine set_max_error_c(p, error) bind(c, name="vtkStreamTracer_SetMaximumError")
+            import :: c_ptr, c_double
+            type(c_ptr), value :: p
+            real(c_double), value :: error
+        end subroutine
+        function get_max_error_c(p) bind(c, name="vtkStreamTracer_GetMaximumError") result(error)
+            import :: c_ptr, c_double
+            type(c_ptr), value :: p
+            real(c_double) :: error
+        end function
+        subroutine set_min_step_c(p, step) bind(c, name="vtkStreamTracer_SetMinimumIntegrationStep")
+            import :: c_ptr, c_double
+            type(c_ptr), value :: p
+            real(c_double), value :: step
+        end subroutine
+        function get_min_step_c(p) bind(c, name="vtkStreamTracer_GetMinimumIntegrationStep") result(step)
+            import :: c_ptr, c_double
+            type(c_ptr), value :: p
+            real(c_double) :: step
+        end function
+        subroutine set_max_step_c(p, step) bind(c, name="vtkStreamTracer_SetMaximumIntegrationStep")
+            import :: c_ptr, c_double
+            type(c_ptr), value :: p
+            real(c_double), value :: step
+        end subroutine
+        function get_max_step_c(p) bind(c, name="vtkStreamTracer_GetMaximumIntegrationStep") result(step)
+            import :: c_ptr, c_double
+            type(c_ptr), value :: p
+            real(c_double) :: step
         end function
     end interface
 contains
@@ -220,5 +273,56 @@ contains
     real(rp) function get_terminal_speed(this) result(speed)
         class(vtkStreamTracer), intent(in) :: this
         speed = real(get_terminal_speed_c(this%GetInternalHandle()),rp)
+    end function
+
+    subroutine rk2(this)
+        class(vtkStreamTracer), intent(inout) :: this
+        if (c_associated(this%GetInternalHandle())) call rk2_c(this%GetInternalHandle())
+    end subroutine
+
+    subroutine rk45(this)
+        class(vtkStreamTracer), intent(inout) :: this
+        if (c_associated(this%GetInternalHandle())) call rk45_c(this%GetInternalHandle())
+    end subroutine
+
+    integer(ip) function get_integrator_type(this) result(kind_id)
+        class(vtkStreamTracer), intent(in) :: this
+        kind_id = int(get_integrator_type_c(this%GetInternalHandle()),ip)
+    end function
+
+    subroutine set_max_error(this, error)
+        class(vtkStreamTracer), intent(inout) :: this
+        real(rp), intent(in) :: error
+        if (c_associated(this%GetInternalHandle())) &
+            call set_max_error_c(this%GetInternalHandle(), real(error,c_double))
+    end subroutine
+
+    real(rp) function get_max_error(this) result(error)
+        class(vtkStreamTracer), intent(in) :: this
+        error = real(get_max_error_c(this%GetInternalHandle()),rp)
+    end function
+
+    subroutine set_min_step(this, step)
+        class(vtkStreamTracer), intent(inout) :: this
+        real(rp), intent(in) :: step
+        if (c_associated(this%GetInternalHandle())) &
+            call set_min_step_c(this%GetInternalHandle(), real(step,c_double))
+    end subroutine
+
+    real(rp) function get_min_step(this) result(step)
+        class(vtkStreamTracer), intent(in) :: this
+        step = real(get_min_step_c(this%GetInternalHandle()),rp)
+    end function
+
+    subroutine set_max_step(this, step)
+        class(vtkStreamTracer), intent(inout) :: this
+        real(rp), intent(in) :: step
+        if (c_associated(this%GetInternalHandle())) &
+            call set_max_step_c(this%GetInternalHandle(), real(step,c_double))
+    end subroutine
+
+    real(rp) function get_max_step(this) result(step)
+        class(vtkStreamTracer), intent(in) :: this
+        step = real(get_max_step_c(this%GetInternalHandle()),rp)
     end function
 end module
