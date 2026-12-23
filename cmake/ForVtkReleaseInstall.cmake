@@ -1,60 +1,57 @@
-# opt-in installation of the two core libraries.
-# This does not install VTK or Intel runtime DLLs, and does not yet certify a consumer SDK.
+# Release SDK only. VTK and compiler runtimes remain external.
 include(GNUInstallDirs)
-if(NOT TARGET forvtk OR NOT TARGET forvtk_fortran)
-  message(FATAL_ERROR "ForVtk release install requires forvtk and forvtk_fortran")
+include(CMakePackageConfigHelpers)
+if(CMAKE_CONFIGURATION_TYPES AND NOT "Release" IN_LIST CMAKE_CONFIGURATION_TYPES)
+  message(FATAL_ERROR "ForVtk SDK installation requires a Release configuration")
+elseif(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE STREQUAL "Release")
+  message(FATAL_ERROR "ForVtk SDK installation requires CMAKE_BUILD_TYPE=Release")
 endif()
-install(TARGETS forvtk forvtk_fortran
+
+set(_package_dir "${CMAKE_INSTALL_LIBDIR}/cmake/ForVtk")
+set(_module_dir "${CMAKE_INSTALL_INCLUDEDIR}/forvtk")
+set_target_properties(forvtk PROPERTIES EXPORT_NAME bridge)
+set_target_properties(forvtk_fortran PROPERTIES EXPORT_NAME fortran)
+set_target_properties(forvtk_pvd_collection PROPERTIES EXPORT_NAME pvd)
+target_include_directories(forvtk_fortran INTERFACE "$<INSTALL_INTERFACE:${_module_dir}>")
+
+# Install exactly the modules provided by these two targets, including the
+# second module declared in vtkObjectHandle_m.f90. Exclude stale/test modules.
+set(_modules)
+foreach(_target IN ITEMS forvtk_fortran forvtk_pvd_collection)
+  get_target_property(_output ${_target} FORVTK_MODULE_OUTPUT)
+  get_target_property(_sources ${_target} SOURCES)
+  foreach(_source IN LISTS _sources)
+    get_filename_component(_name "${_source}" NAME_WE)
+    string(TOLOWER "${_name}" _name)
+    list(APPEND _modules "${_output}/${_name}.mod")
+    if(_name STREQUAL "vtkobjecthandle_m")
+      list(APPEND _modules "${_output}/forvtkobjecthandleabi_m.mod")
+    endif()
+  endforeach()
+endforeach()
+
+configure_file(cmake/ForVtkManifest.cmake.in ForVtkManifest.cmake.in @ONLY)
+file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ForVtkManifest.cmake"
+  INPUT "${CMAKE_CURRENT_BINARY_DIR}/ForVtkManifest.cmake.in" CONDITION "$<CONFIG:Release>")
+install(SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/ForVtkManifest.cmake")
+install(TARGETS forvtk forvtk_fortran forvtk_pvd_collection EXPORT ForVtkTargets
   RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
   LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
   ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}")
-if(EXISTS "${CMAKE_SOURCE_DIR}/LICENSE")
-  install(FILES "${CMAKE_SOURCE_DIR}/LICENSE" DESTINATION "share/forvtk")
-endif()
-install(FILES "${CMAKE_SOURCE_DIR}/THIRD_PARTY_NOTICES.md"
-  DESTINATION "share/forvtk")
-install(FILES "${CMAKE_SOURCE_DIR}/LICENSES/VTK-BSD-3-Clause.txt"
-  DESTINATION "share/forvtk/LICENSES")
-if(EXISTS "${CMAKE_SOURCE_DIR}/README.md")
-  install(FILES "${CMAKE_SOURCE_DIR}/README.md" DESTINATION "share/forvtk")
-endif()
-# Do not install .mod files until their producer directories and module dependencies
-# have been audited. The installed libraries alone are NOT a complete Fortran SDK.
+install(FILES ${_modules} DESTINATION "${_module_dir}")
+install(FILES LICENSE THIRD_PARTY_NOTICES.md README.md DESTINATION share/forvtk)
+install(FILES docs/SDK.md DESTINATION share/forvtk/docs)
+install(FILES LICENSES/VTK-BSD-3-Clause.txt DESTINATION share/forvtk/LICENSES)
 
-# FORTRAN_MODULE_INSTALL_BEGIN
-# Install only the audited Fortran module producer directories for Release builds.
-# Other configurations and standalone SDK consumption are NOT yet certified.
-if(CMAKE_INSTALL_CONFIG_NAME STREQUAL "Release")
-  # Actual file presence is validated before install by CMake install(FILES).
-endif()
-install(DIRECTORY "${CMAKE_BINARY_DIR}/Release/"
-  DESTINATION "include/forvtk" CONFIGURATIONS Release
-  FILES_MATCHING PATTERN "*.mod")
-install(DIRECTORY "${CMAKE_BINARY_DIR}/forvtk_pvd_mod/Release/"
-  DESTINATION "include/forvtk" CONFIGURATIONS Release
-  FILES_MATCHING PATTERN "*.mod")
-install(TARGETS forvtk_pvd_collection
-  RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
-  LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
-  ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}" CONFIGURATIONS Release)
-# FORTRAN_MODULE_INSTALL_END
-
-# CMAKE_PACKAGE_INSTALL_BEGIN
-# Release-only SDK; no VTK/Intel DLL redistribution.
-include(CMakePackageConfigHelpers)
-configure_package_config_file(
-  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ForVtkConfig.cmake.in"
+list(LENGTH _modules FORVTK_MODULE_COUNT)
+configure_package_config_file(cmake/ForVtkConfig.cmake.in
   "${CMAKE_CURRENT_BINARY_DIR}/ForVtkConfig.cmake"
-  INSTALL_DESTINATION "lib/cmake/ForVtk")
-configure_file(
-  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ForVtkTargets.cmake.in"
-  "${CMAKE_CURRENT_BINARY_DIR}/ForVtkTargets.cmake" @ONLY)
-write_basic_package_version_file(
-  "${CMAKE_CURRENT_BINARY_DIR}/ForVtkConfigVersion.cmake"
+  INSTALL_DESTINATION "${_package_dir}" PATH_VARS _module_dir)
+write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/ForVtkConfigVersion.cmake"
   VERSION "${PROJECT_VERSION}" COMPATIBILITY SameMajorVersion)
+install(EXPORT ForVtkTargets NAMESPACE ForVtk:: DESTINATION "${_package_dir}")
 install(FILES
   "${CMAKE_CURRENT_BINARY_DIR}/ForVtkConfig.cmake"
   "${CMAKE_CURRENT_BINARY_DIR}/ForVtkConfigVersion.cmake"
-  "${CMAKE_CURRENT_BINARY_DIR}/ForVtkTargets.cmake"
-  DESTINATION "lib/cmake/ForVtk" CONFIGURATIONS Release)
-# CMAKE_PACKAGE_INSTALL_END
+  "${CMAKE_CURRENT_BINARY_DIR}/ForVtkSDK.txt"
+  DESTINATION "${_package_dir}")

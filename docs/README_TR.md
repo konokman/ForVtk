@@ -75,9 +75,13 @@ $env:Path = "$PWD\sdk\bin;C:\Program Files (x86)\VTK\bin;" + $env:Path
 .\consumer-build\Release\forvtk_installed_sdk_smoke.exe
 ```
 
+### Ayrı Release SDK kurulumları
+
+Her derleyici için ayrı bir derleme dizini ve boş bir kurulum dizini kullanın. [Ninja SDK kılavuzu](SDK.md) MSVC ile derlenmiş VTK üzerinde ifx ve GNU Fortran kullanımını gösterir. Yukarıdaki Visual Studio örneği ifx kullanır. Fortran tüketicisinin derleyici kimliği ve sürümü `lib/cmake/ForVtk/ForVtkSDK.txt` kaydıyla eşleşmelidir.
+
 ## Kapsam
 
-VTU, VTP, VTR, VTS, VTI, VTM seri XML okuma/yazma. Altı öğretici örnek seçili dizileri Fortran'a aktarır, bağımsız nesne oluşturur, yazar ve yeniden okur. Görselleştirme için `gui` kullanın. [Örnekler](EXAMPLES.md), [sınıf envanteri](CLASS_METHOD_MATRIX_TR_EN.md), [doğrulama](VALIDATION.md), [VTK sabitleri](VTK_CONSTANTS.md). SDK Windows Release ve derleyiciye özgüdür; uyumlu ifx modülleri gerekir. Windows GFortran desteği Code::Blocks yoluyla doğrulanmıştır; Linux doğrulanmamıştır. Legacy ve paralel formatlar doğrulanmış yayın kapsamı dışındadır. VTK indeksleri sıfır tabanlıdır. Özgün ForVtk katkıları MIT lisanslıdır.
+VTU, VTP, VTR, VTS, VTI, VTM seri XML okuma/yazma. Altı öğretici örnek seçili dizileri Fortran'a aktarır, bağımsız nesne oluşturur, yazar ve yeniden okur. Görselleştirme için `gui` kullanın. [Örnekler](EXAMPLES.md), [sınıf envanteri](CLASS_METHOD_MATRIX_TR_EN.md), [doğrulama](VALIDATION.md), [VTK sabitleri](VTK_CONSTANTS.md). SDK Windows x64 Release içindir. Linux ve diğer yapılandırmalar doğrulanmamıştır. Legacy ve paralel formatlar doğrulanmış yayın kapsamı dışındadır. VTK indeksleri sıfır tabanlıdır. Özgün ForVtk katkıları MIT lisanslıdır.
 
 ## Fortran Binding Standard (FBS-1.0)
 

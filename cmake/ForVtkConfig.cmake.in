@@ -1,6 +1,42 @@
-# ForVtk @FORVTK_RELEASE_VERSION@ Windows/Intel ifx SDK (Release only).
-# This package does not bundle VTK or Intel runtime dependencies.
+# Release SDK. VTK and compiler runtime dependencies are external.
 @PACKAGE_INIT@
 set(ForVtk_RELEASE_VERSION "@FORVTK_RELEASE_VERSION@")
+set(ForVtk_Fortran_COMPILER_ID "@CMAKE_Fortran_COMPILER_ID@")
+set(ForVtk_Fortran_COMPILER_VERSION "@CMAKE_Fortran_COMPILER_VERSION@")
+
+# C++-only bridge consumers do not load Fortran modules.
+if(CMAKE_Fortran_COMPILER_LOADED AND
+   (NOT CMAKE_Fortran_COMPILER_ID STREQUAL ForVtk_Fortran_COMPILER_ID OR
+    NOT CMAKE_Fortran_COMPILER_VERSION STREQUAL ForVtk_Fortran_COMPILER_VERSION))
+  set(ForVtk_FOUND FALSE)
+  set(ForVtk_NOT_FOUND_MESSAGE
+    "ForVtk SDK requires @CMAKE_Fortran_COMPILER_ID@ @CMAKE_Fortran_COMPILER_VERSION@, found ${CMAKE_Fortran_COMPILER_ID} ${CMAKE_Fortran_COMPILER_VERSION}")
+  return()
+endif()
+
+function(_forvtk_check_modules)
+  set_and_check(manifest "${CMAKE_CURRENT_LIST_DIR}/ForVtkSDK.txt")
+  file(STRINGS "${manifest}" compiler LIMIT_COUNT 1)
+  if(NOT compiler STREQUAL "Compiler @CMAKE_Fortran_COMPILER_ID@ @CMAKE_Fortran_COMPILER_VERSION@")
+    message(FATAL_ERROR "ForVtk SDK manifest compiler mismatch")
+  endif()
+  file(STRINGS "${manifest}" records REGEX "[.]mod$")
+  list(LENGTH records count)
+  file(GLOB installed LIST_DIRECTORIES FALSE "@PACKAGE__module_dir@/*.mod")
+  list(LENGTH installed installed_count)
+  if(NOT count EQUAL @FORVTK_MODULE_COUNT@ OR NOT installed_count EQUAL count)
+    message(FATAL_ERROR "Unexpected ForVtk SDK module set in @PACKAGE__module_dir@")
+  endif()
+  foreach(record IN LISTS records)
+    string(SUBSTRING "${record}" 0 64 expected)
+    string(SUBSTRING "${record}" 66 -1 name)
+    set_and_check(path "@PACKAGE__module_dir@/${name}")
+    file(SHA256 "${path}" actual)
+    if(NOT actual STREQUAL expected)
+      message(FATAL_ERROR "ForVtk SDK module mismatch: ${name}")
+    endif()
+  endforeach()
+endfunction()
+_forvtk_check_modules()
 include("${CMAKE_CURRENT_LIST_DIR}/ForVtkTargets.cmake")
 check_required_components(ForVtk)

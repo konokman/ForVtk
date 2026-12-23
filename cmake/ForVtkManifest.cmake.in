@@ -1,0 +1,28 @@
+# Run before writing any file to the requested prefix.
+if(NOT CMAKE_INSTALL_CONFIG_NAME STREQUAL "Release")
+  message(FATAL_ERROR "ForVtk SDK installation requires Release")
+endif()
+set(_prefix "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
+set(_manifest "${_prefix}/@_package_dir@/ForVtkSDK.txt")
+set(_compiler "@CMAKE_Fortran_COMPILER_ID@ @CMAKE_Fortran_COMPILER_VERSION@")
+if(EXISTS "${_manifest}")
+  file(STRINGS "${_manifest}" _previous LIMIT_COUNT 1)
+  if(NOT _previous STREQUAL "Compiler ${_compiler}")
+    message(FATAL_ERROR "ForVtk SDK compiler mismatch. Use a separate install prefix.")
+  endif()
+elseif(EXISTS "${_prefix}/@_module_dir@" OR EXISTS "${_prefix}/@_package_dir@")
+  message(FATAL_ERROR "Unidentified ForVtk SDK. Use a separate install prefix.")
+endif()
+
+set(_files "@_modules@")
+list(APPEND _files "$<TARGET_FILE:forvtk>" "$<TARGET_LINKER_FILE:forvtk>"
+  "$<TARGET_FILE:forvtk_fortran>" "$<TARGET_FILE:forvtk_pvd_collection>")
+set(_records "")
+foreach(_file IN LISTS _files)
+  file(SHA256 "${_file}" _hash)
+  get_filename_component(_name "${_file}" NAME)
+  string(APPEND _records "${_hash}  ${_name}\n")
+endforeach()
+string(SHA256 _build_id "${_compiler}\n${_records}")
+file(WRITE "@CMAKE_CURRENT_BINARY_DIR@/ForVtkSDK.txt"
+  "Compiler ${_compiler}\nRelease @FORVTK_RELEASE_VERSION@\nGenerator @CMAKE_GENERATOR@\nBuild ${_build_id}\n${_records}")

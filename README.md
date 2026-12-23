@@ -74,9 +74,13 @@ $env:Path = "$PWD\sdk\bin;C:\Program Files (x86)\VTK\bin;" + $env:Path
 .\consumer-build\Release\forvtk_installed_sdk_smoke.exe
 ```
 
+### Separate Release SDKs
+
+Use a fresh build directory and install prefix for each compiler. The [Ninja SDK guide](docs/SDK.md) covers ifx and GNU Fortran with an MSVC-built VTK. The Visual Studio example above uses ifx. Fortran consumers must use the compiler ID and version recorded in `lib/cmake/ForVtk/ForVtkSDK.txt`.
+
 ## Scope and limitations
 
-Serial XML VTU, VTP, VTR, VTS, VTI and VTM read/write. Six tutorials extract selected arrays into Fortran, rebuild, write and reload; use `gui` for visualization. See [tutorials](examples/tutorials/README.md), [example guide](docs/EXAMPLES.md), [source inventory](docs/CLASS_METHOD_MATRIX_TR_EN.md), [validation](docs/VALIDATION.md) and [VTK constants](docs/VTK_CONSTANTS.md). The installed SDK is Windows Release and compiler-specific; use compatible ifx module files. Windows GFortran is validated through the Code::Blocks route; Linux and other configurations are not certified. Legacy and parallel formats are outside the validated release scope. VTK indices are zero-based. MIT license applies to original ForVtk contributions; see third-party notices.
+Serial XML VTU, VTP, VTR, VTS, VTI and VTM read/write. Six tutorials extract selected arrays into Fortran, rebuild, write and reload; use `gui` for visualization. See [tutorials](examples/tutorials/README.md), [example guide](docs/EXAMPLES.md), [source inventory](docs/CLASS_METHOD_MATRIX_TR_EN.md), [validation](docs/VALIDATION.md) and [VTK constants](docs/VTK_CONSTANTS.md). The installed SDK targets Windows x64 Release. Linux and other configurations are not certified. Legacy and parallel formats are outside the validated release scope. VTK indices are zero-based. MIT license applies to original ForVtk contributions; see third-party notices.
 
 ## Fortran Binding Standard (FBS-1.0)
 
