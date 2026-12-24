@@ -8,6 +8,18 @@ Mevcut type-bound bildirim envanterinden çıkarılan kullanıcıya yönelik isi
 
 | Type / Sınıf | Source / Kaynak | Methods / Metotlar |
 |---|---|---|
+| `ForVtkMouseInteractor` | `ForVtkMouseInteractor_m.f90` | `ForVtkAddLeftButtonPressObserver`, `ForVtkInvokeLeftButtonPressEvent` |
+| `vtkCellArray` | `vtkCellArray_m.f90` | `New`, `SetData`, `GetNumberOfCells`, `Initialize`, `Reset` |
+| `vtkCellPicker` | `vtkCellPicker_m.f90` | `New`, `SetTolerance`, `Pick`, `GetCellId`, `GetPickPosition`, `GetActor`, `GetPCoords` |
+| `vtkCleanPolyData` | `vtkCleanPolyData_m.f90` | `New`, `SetInputData`, `Update`, `GetOutput`, `SetTolerance`, `GetTolerance`, `SetAbsoluteTolerance`, `GetAbsoluteTolerance`, `SetPointMerging`, `GetPointMerging`, `PointMergingOn`, `PointMergingOff`, `SetToleranceIsAbsolute`, `GetToleranceIsAbsolute`, `ToleranceIsAbsoluteOn`, `ToleranceIsAbsoluteOff` |
+| `vtkConnectivityFilter` | `vtkConnectivityFilter_m.f90` | `New`, `SetInputData`, `Update`, `GetOutput`, `SetColorRegions`, `GetColorRegions`, `ColorRegionsOn`, `ColorRegionsOff`, `SetExtractionModeToAllRegions`, `SetExtractionModeToLargestRegion`, `GetNumberOfExtractedRegions` |
+| `vtkMassProperties` | `vtkMassProperties_m.f90` | `New`, `SetInputData`, `Update`, `GetSurfaceArea`, `GetVolume`, `GetVolumeProjected`, `GetVolumeX`, `GetVolumeY`, `GetVolumeZ`, `GetMinCellArea`, `GetMaxCellArea` |
+| `vtkMeshQuality` | `vtkMeshQuality_m.f90` | `New`, `SetInputData`, `Update`, `GetOutput`, `SetSaveCellQuality`, `GetSaveCellQuality`, `SaveCellQualityOn`, `SaveCellQualityOff`, `SetTriangleQualityMeasureToArea`, `SetQuadQualityMeasureToArea`, `SetTriangleQualityMeasureToAspectRatio`, `SetQuadQualityMeasureToAspectRatio`, `SetTriangleQualityMeasureToEquiangleSkew`, `SetQuadQualityMeasureToSkew`, `SetHexQualityMeasureToVolume`, `SetHexQualityMeasureToScaledJacobian`, `SetTetQualityMeasureToVolume`, `SetTetQualityMeasureToScaledJacobian` |
+| `vtkPointPicker` | `vtkPointPicker_m.f90` | `New`, `SetTolerance`, `Pick`, `GetPointId`, `GetPickPosition`, `GetActor` |
+| `vtkStreamSurface` | `vtkStreamSurface_m.f90` | `New`, `SetUseIterativeSeeding`, `GetUseIterativeSeeding`, `Update` |
+| `vtkStreamTracer` | `vtkStreamTracer_m.f90` | `New`, `SetInputData`, `SetInputArrayToProcess`, `SetMaximumPropagation`, `SetSourceData`, `Update`, `GetOutput`, `SetStartPosition`, `SetInitialIntegrationStep`, `SetIntegrationDirectionToForward`, `SetIntegrationDirectionToBackward`, `SetIntegratorTypeToRungeKutta4`, `SetIntegrationDirectionToBoth`, `SetMaximumNumberOfSteps`, `GetMaximumNumberOfSteps`, `SetTerminalSpeed`, `GetTerminalSpeed`, `SetIntegratorTypeToRungeKutta2`, `SetIntegratorTypeToRungeKutta45`, `GetIntegratorType`, `SetMaximumError`, `GetMaximumError`, `SetMinimumIntegrationStep`, `GetMinimumIntegrationStep`, `SetMaximumIntegrationStep`, `GetMaximumIntegrationStep` |
+| `vtkTextActor` | `vtkTextActor_m.f90` | `New`, `SetInput`, `SetDisplayPosition`, `GetTextProperty`, `ForVtkAddToRenderer` |
+| `vtkUnsignedCharArray` | `vtkUnsignedCharArray_m.f90` | `New`, `SetName`, `SetNumberOfTuples`, `SetValue`, `GetValue` |
 | `vtkDataSetSurfaceFilter` | `vtkDataSetSurfaceFilter_m.f90` | `New`, `SetInputData`, `Update`, `GetOutput` |
 | `vtkTriangleFilter` | `vtkTriangleFilter_m.f90` | `New`, `SetInputData`, `Update`, `GetOutput` |
 | `vtkWarpVector` | `vtkWarpVector_m.f90` | `New`, `SetInputData`, `SetInputArrayToProcess`, `SetScaleFactor`, `Update`, `GetOutput` |

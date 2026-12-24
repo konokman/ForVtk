@@ -4,11 +4,11 @@
 
 English | [Türkçe](docs/README_TR.md)
 
-# ForVtk v0.1.9-beta
+# ForVtk v0.1.10-beta
 
 ForVtk provides object-oriented Fortran bindings for VTK 9.6 (Visualization Toolkit), enabling scientific visualization, mesh processing and numerical data analysis directly from Fortran.
 
-[Release notes](docs/RELEASE_NOTES_v0.1.9-beta.md) · [Validation](docs/VALIDATION.md)
+[Release notes](docs/RELEASE_NOTES_v0.1.10-beta.md) · [Validation](docs/VALIDATION.md)
 
 ## About VTK
 
@@ -31,7 +31,8 @@ The nightly API reference may differ from the validated VTK 9.6 release.
 - Mesh, contour, scalar bar, lookup table, interactive visualization and PVD time-series examples.
 - Solid and gradient backgrounds, threshold filtering, reflection, and 2D/3D axes. See [background](docs/BACKGROUND.md), [threshold](docs/THRESHOLD.md), [reflection](docs/REFLECTION.md) and [axes](docs/AXIS.md).
 - STL and PLY I/O, OBJ input and VTP conversion, surface normals and edge classification.
-- Windows x64 Release passed 151/151 standalone tests, 29/29 SOURCE tests and 29/29 SDK tests.
+- Streamlines (RK2/RK4/RK45, both directions), stream surfaces and transient mesh updates. [Flow paths](docs/STREAMLINES.md).
+- Release candidate verification: [validation](docs/VALIDATION.md).
 
 ## Library architecture
 

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 cmake_policy(SET CMP0131 NEW)
-project(forvtk VERSION 0.1.9 LANGUAGES CXX Fortran)
-set(FORVTK_RELEASE_VERSION "0.1.9-beta")
+project(forvtk VERSION 0.1.10 LANGUAGES CXX Fortran)
+set(FORVTK_RELEASE_VERSION "0.1.10-beta")
 find_package(VTK 9.0 REQUIRED COMPONENTS
   CommonCore CommonDataModel CommonExecutionModel IOXML IOParallelXML
   IOLegacy IOGeometry RenderingCore RenderingFreeType RenderingOpenGL2 RenderingUI
@@ -295,6 +295,12 @@ if(FORVTK_BUILD_TUTORIALS OR FORVTK_BUILD_XML_REGRESSION)
   set_target_properties(example_stl_roundtrip PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
 endif()
 if(FORVTK_BUILD_TUTORIALS)
+  add_executable(example_streamlines examples/example_streamlines.f90)
+  target_link_libraries(example_streamlines PRIVATE ForVtk::fortran)
+  set_target_properties(example_streamlines PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  add_executable(example_stream_surface examples/example_stream_surface.f90)
+  target_link_libraries(example_stream_surface PRIVATE ForVtk::fortran)
+  set_target_properties(example_stream_surface PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
   add_subdirectory(examples/tutorials)
   add_executable(example_axes_2d examples/example_axes_2d.f90)
   target_link_libraries(example_axes_2d PRIVATE forvtk_fortran forvtk)

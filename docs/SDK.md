@@ -44,7 +44,7 @@ cmake --install "$work/core" --config Release
 
 cmake -S tests/consumer -B "$work/consumer" -G Ninja @compiler `
   -DCMAKE_BUILD_TYPE=Release -DMODE=SDK "-DCORE=$PWD" "-DVTK_BIN=$vtk/bin" `
-  "-DForVtk_DIR=$sdk/lib/cmake/ForVtk" -DEXPECTED_RELEASE=0.1.9-beta
+  "-DForVtk_DIR=$sdk/lib/cmake/ForVtk" -DEXPECTED_RELEASE=0.1.10-beta
 cmake --build "$work/consumer" --target sdk_bridge actor_mapper pvd_precision feature_angle
 ctest --test-dir "$work/consumer" --output-on-failure --no-tests=error `
   -R '^(sdk_bridge|actor_mapper|pvd_precision|feature_angle)$'

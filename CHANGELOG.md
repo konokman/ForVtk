@@ -1,5 +1,11 @@
 # Changelog / Değişiklik günlüğü
 
+## v0.1.10-beta
+
+- Transient mesh updates, mixed connectivity, adaptive stream tracing, stream surfaces and separate compiler-specific SDKs.
+- Zamana bağlı ağ güncellemesi, karma bağlantılar, adaptif akım çizgileri, akım yüzeyleri ve derleyiciye özgü ayrı SDK kurulumları.
+- [Release notes / Sürüm notları](docs/RELEASE_NOTES_v0.1.10-beta.md)
+
 ## v0.1.9-beta
 
 - Mesh cleanup, connectivity, mass properties, mesh quality, display controls, stream tracing and point/cell picking.

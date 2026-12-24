@@ -28,8 +28,4 @@ Visual Studio export verification compares names. Code::Blocks generates
 its GNU import library from the exported names without an ordinal `NONAME`
 directive.
 
-During C1, B and C1 each retained 1,224 existing export names, and C1 added
-`vtkStreamTracer_SetIntegrationDirectionToBoth` as the 1,225th name. Adding
-it shifted 119 ordinal values. The reviewed B and C1 SDK import libraries
-contain name imports. The policy therefore keeps symbol-name and C ABI
-compatibility as the public contract and does not guarantee ordinal stability.
+Adding exported names may shift existing ordinal values. Use name imports. Legacy demo compatibility shims preserve DLL entry points, not removed Fortran modules.

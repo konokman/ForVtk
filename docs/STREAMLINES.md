@@ -1,0 +1,21 @@
+# Streamlines and stream surfaces / Akım çizgileri ve yüzeyleri
+
+Build with `FORVTK_BUILD_TUTORIALS=ON`. Run from the source root, with the build and VTK DLL directories on PATH. The following examples use the rotating point-vector field from the regression fixtures; adjust executable paths to the generator configuration.
+
+`FORVTK_BUILD_TUTORIALS=ON` ile derleyin. Kaynak kökünden çalıştırın; derleme ve VTK DLL dizinlerini PATH üzerinde tutun. Örnekler regresyon verisindeki dönel nokta vektör alanını kullanır. Yürütülebilir dosya yollarını üretece göre uyarlayın.
+
+```powershell
+example_streamlines tests/data/stream_rotation.vtu streamlines.vtp
+example_stream_surface tests/data/stream_rotation.vtu surface.vtp
+```
+
+`vtkStreamTracer` supports forward, backward and both directions, RK2/RK4/RK45 and adaptive step/error controls for RK45. `vtkStreamSurface` inherits tracer settings but VTK 9.6 does not forward all of them. Use ordered seeds via `SetSourceData`, not `SetStartPosition`.
+
+`vtkStreamTracer` ileri, geri ve çift yönü, RK2/RK4/RK45 ve RK45 için adaptif adım/hata kontrolünü destekler. `vtkStreamSurface` kalıtılan tüm ayarları iç tracer'a aktarmaz. Sıralı tohumlar için `SetSourceData` kullanın.
+
+| Mode / Mod | Limits / Sınırlar |
+|---|---|
+| Simple / Basit | Triangle strips; maximum steps also controls strip count. Both directions can join unrelated lines; use separate filters. / Üçgen şeritler; adım sınırı şerit sayısını da belirler. Çift yön ilgisiz çizgileri birleştirebilir; ayrı filtre kullanın. |
+| Iterative / İteratif | `SetUseIterativeSeeding(.true.)`; point vectors required; propagation limits each step, not total length; repeated points and unmatched edges may occur. / Nokta vektörleri gerekir; ilerleme sınırı her adım içindir; yinelenen noktalar ve eşleşmeyen kenarlar oluşabilir. |
+
+For both surface modes, terminal speed, maximum error, minimum/maximum integration step and start position have no effect in VTK 9.6. / Her iki yüzey modunda terminal hız, maksimum hata, minimum/maksimum integrasyon adımı ve başlangıç konumu etkisizdir.
