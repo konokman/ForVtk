@@ -1071,7 +1071,9 @@ vtkSphere_GetRadius
 vtkSphere_New
 vtkSphere_SetCenter
 vtkSphere_SetRadius
+vtkStreamSurface_GetUseIterativeSeeding
 vtkStreamSurface_New
+vtkStreamSurface_SetUseIterativeSeeding
 vtkStreamSurface_Update
 vtkStreamTracer_GetIntegratorType
 vtkStreamTracer_GetMaximumError

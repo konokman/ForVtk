@@ -159,9 +159,13 @@ endforeach()
 
 add_executable(test_stream_surface "${CORE}/tests/test_stream_surface.f90")
 target_link_libraries(test_stream_surface PRIVATE ForVtk::fortran)
-foreach(mode IN ITEMS cylinder contract)
+foreach(mode IN ITEMS cylinder contract refine iterative_cylinder)
+  set(field rotation)
+  if(mode STREQUAL "refine")
+    set(field uniform)
+  endif()
   add_test(NAME surface_${mode} COMMAND test_stream_surface
-    "${CORE}/tests/data/stream_rotation.vtu" "${mode}")
+    "${CORE}/tests/data/stream_${field}.vtu" "${mode}")
   set_property(TEST surface_${mode} PROPERTY ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:${VTK_BIN}"
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")

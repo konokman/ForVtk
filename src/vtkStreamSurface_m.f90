@@ -1,5 +1,5 @@
 module vtkStreamSurface_m
-    use iso_c_binding, only: c_ptr, c_associated
+    use iso_c_binding, only: c_ptr, c_int, c_associated
     use vtkStreamTracer_m, only: vtkStreamTracer
     implicit none
     private
@@ -12,15 +12,29 @@ module vtkStreamSurface_m
     ! every inherited setting to it:
     ! - No effect: SetTerminalSpeed, SetMaximumError, SetMinimumIntegrationStep,
     !   SetMaximumIntegrationStep and SetStartPosition.
+    !
+    ! Simple method (default), triangle strips between complete streamlines:
     ! - SetMaximumNumberOfSteps also sets the number of strips between two
     !   neighbouring streamlines. Use a value of at least 1. When it is smaller
     !   than the number of tracer steps, rounding in the VTK resampling can end
     !   the surface one tracer step before the streamlines.
     ! - SetIntegrationDirectionToBoth also joins the last forward line to the
     !   first backward line. Use two filters to get separate surfaces.
+    !
+    ! Iterative method (SetUseIterativeSeeding), triangles built step by step with
+    ! new seeds where neighbouring points are more than one initial step apart:
+    ! - SetMaximumNumberOfSteps is the number of steps in each direction.
+    ! - SetMaximumPropagation limits each step, not the length of the surface.
+    ! - The surface stops at the last complete step inside the domain.
+    ! - The vectors must be point data, otherwise the surface is empty.
+    ! - SetIntegrationDirectionToBoth gives two surfaces that meet at the seeds.
+    ! - Rows are not merged, so points repeat and edges may not match where seeds
+    !   were added.
     type, extends(vtkStreamTracer) :: vtkStreamSurface
     contains
         procedure :: New => surface_new
+        procedure :: SetUseIterativeSeeding => surface_setuseiterativeseeding
+        procedure :: GetUseIterativeSeeding => surface_getuseiterativeseeding
         ! Does nothing until seeds are connected, and then keeps the previous
         ! output. The check belongs to this binding: calling Update through the
         ! parent component (surface%vtkStreamTracer%Update) bypasses it.
@@ -36,6 +50,16 @@ module vtkStreamSurface_m
             import :: c_ptr
             type(c_ptr), value :: p
         end subroutine
+        subroutine setuseiterativeseeding_c(p, enabled) bind(c, name="vtkStreamSurface_SetUseIterativeSeeding")
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int), value :: enabled
+        end subroutine
+        function getuseiterativeseeding_c(p) bind(c, name="vtkStreamSurface_GetUseIterativeSeeding") result(enabled)
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int) :: enabled
+        end function
     end interface
 contains
     subroutine surface_new(this)
@@ -47,4 +71,19 @@ contains
         class(vtkStreamSurface), intent(inout) :: this
         if (c_associated(this%GetInternalHandle())) call update_c(this%GetInternalHandle())
     end subroutine
+
+    subroutine surface_setuseiterativeseeding(this, enabled)
+        class(vtkStreamSurface), intent(inout) :: this
+        logical, intent(in) :: enabled
+        if (c_associated(this%GetInternalHandle())) &
+            call setuseiterativeseeding_c(this%GetInternalHandle(), merge(1_c_int, 0_c_int, enabled))
+    end subroutine
+
+    function surface_getuseiterativeseeding(this) result(enabled)
+        class(vtkStreamSurface), intent(in) :: this
+        logical :: enabled
+        enabled = .false.
+        if (c_associated(this%GetInternalHandle())) &
+            enabled = getuseiterativeseeding_c(this%GetInternalHandle()) /= 0_c_int
+    end function
 end module

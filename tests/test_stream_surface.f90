@@ -17,7 +17,7 @@ program test_stream_surface
     real(rp), parameter :: pi = acos(-1._rp), radius = 0.375_rp, height = 0.5_rp
     type(vtkUnstructuredGrid) :: grid
     character(4096) :: file
-    character(16) :: mode
+    character(32) :: mode
 
     call get_command_argument(1,file)
     call get_command_argument(2,mode)
@@ -32,6 +32,14 @@ program test_stream_surface
         call check_controls()
         call check_ownership()
         print *, 'SURFACE_CONTRACT_PASS'
+    case ('refine')
+        call check_refine()
+        print *, 'SURFACE_REFINE_PASS'
+    case ('iterative_cylinder')
+        call check_iterative_cylinder(.true.,.false.)
+        call check_iterative_cylinder(.false.,.true.)
+        call check_iterative_cylinder(.true.,.true.)
+        print *, 'SURFACE_ITERATIVE_CYLINDER_PASS'
     case default
         error stop 'mode'
     end select
@@ -307,6 +315,215 @@ contains
         call early%Delete()
         if (late%GetNumberOfCells() /= 20_id) error stop 'output after first release'
         call late%Delete()
+    end subroutine
+
+    ! Uniform velocity (2,0,0). Two seeds 0.5 apart and five steps of 0.1 cell
+    ! lengths. New seeds halve the spacing until it is below one step.
+    subroutine check_refine()
+        integer(id), parameter :: lanes(5) = [1_id,2_id,4_id,4_id,4_id]
+        real(rp), parameter :: step = 0.1_rp*sqrt(3._rp), width = 0.5_rp
+        type(vtkStreamSurface) :: surface
+        type(vtkPolyData) :: mesh, seeds
+        type(vtkPoints) :: points
+        real(rp), allocatable :: x(:,:), again(:,:), t(:)
+        real(rp) :: area
+
+        call surface%SetUseIterativeSeeding(.true.)
+        if (surface%GetUseIterativeSeeding()) error stop 'null object'
+        call surface%New()
+        if (surface%GetUseIterativeSeeding()) error stop 'default method'
+        call add_field(surface)
+        call points%New()
+        if (points%InsertNextPoint([0.5_rp,0.25_rp,0.5_rp]) /= 0_id) error stop 'seed id'
+        if (points%InsertNextPoint([0.5_rp,0.25_rp+width,0.5_rp]) /= 1_id) error stop 'seed id'
+        call seeds%New()
+        call seeds%SetPoints(points)
+        call points%Delete()
+        call surface%SetSourceData(seeds)
+        call seeds%Delete()
+        call surface%SetInitialIntegrationStep(0.1_rp)
+        call surface%SetMaximumNumberOfSteps(5_id)
+
+        call surface%SetUseIterativeSeeding(.true.)
+        if (.not. surface%GetUseIterativeSeeding()) error stop 'iterative method'
+        call surface%Update()
+        call expect(surface, 40_id, 30_id)
+        call store(surface, x)
+        call surface%GetOutput(mesh)
+        call read_times(mesh, t)
+        if (.not. all(abs(x(3,:)-0.5_rp) < 1.e-6_rp)) error stop 'plane'
+        if (.not. all(abs(t-(x(1,:)-0.5_rp)/2) < 1.e-6_rp)) error stop 'plane time'
+        if (.not. (abs(maxval(x(1,:))-0.5_rp-5*step) < 1.e-6_rp)) error stop 'plane length'
+        call check_tiles(mesh, (x(1,:)-0.5_rp)/step, (x(2,:)-0.25_rp)/width, lanes, .true., .false.)
+        call measure(mesh, x, area)
+        print *, 'area=',area,' exact=',5*step*width
+        if (.not. (abs(area-5*step*width) < 1.e-6_rp)) error stop 'plane area'
+        call mesh%Delete()
+
+        ! Changing the method recomputes the surface in both directions
+        call surface%SetUseIterativeSeeding(.false.)
+        if (surface%GetUseIterativeSeeding()) error stop 'simple method'
+        call surface%Update()
+        call expect(surface, 12_id, 5_id)
+        call surface%SetUseIterativeSeeding(.true.)
+        call surface%Update()
+        call expect(surface, 40_id, 30_id)
+        call store(surface, again)
+        if (.not. all(again == x)) error stop 'method switch'
+        call surface%Delete()
+    end subroutine
+
+    ! Three seeds 0.25 apart and thirty steps of 0.02 cell lengths each way.
+    subroutine check_iterative_cylinder(forward, backward)
+        logical, intent(in) :: forward, backward
+        integer(id), parameter :: n = 30_id
+        real(rp), parameter :: arc = 0.02_rp*sqrt(3._rp), theta = arc/radius
+        type(vtkStreamSurface) :: surface
+        type(vtkPolyData) :: mesh
+        real(rp), allocatable :: x(:,:), t(:), angle(:)
+        integer(id) :: lanes(n), sides
+        real(rp) :: area, exact, radius_error, time_error
+
+        lanes = 16_id
+        lanes(1:3) = [2_id,4_id,8_id]
+        sides = count([forward,backward],kind=id)
+        call surface%New()
+        call add_field(surface)
+        call add_seeds(surface, 3_id)
+        call surface%SetInitialIntegrationStep(0.02_rp)
+        call surface%SetMaximumNumberOfSteps(n)
+        call surface%SetUseIterativeSeeding(.true.)
+        if (backward) call surface%SetIntegrationDirectionToBackward()
+        if (forward .and. backward) call surface%SetIntegrationDirectionToBoth()
+        call surface%Update()
+        call expect(surface, sides*2_id*sum(lanes+1_id), sides*2_id*sum(lanes))
+        call store(surface, x)
+        call surface%GetOutput(mesh)
+        call surface%Delete()
+        call read_times(mesh, t)
+
+        angle = atan2(x(2,:)-0.5_rp,x(1,:)-1._rp)
+        radius_error = maxval(abs(hypot(x(1,:)-1._rp,x(2,:)-0.5_rp)-radius))
+        time_error = maxval(abs(angle-2*t))
+        call check_tiles(mesh, angle/theta, (x(3,:)-0.25_rp)/height, lanes, forward, backward)
+        call measure(mesh, x, area, [1._rp,0.5_rp])
+        ! Flat facets between exact points on the circle
+        exact = real(sides*n,rp)*2*radius*sin(theta/2)*height
+        print *, 'forward=',forward,' backward=',backward,' area=',area,' exact=',exact
+        print *, 'radius error=',radius_error,' angle-time error=',time_error
+        if (.not. (radius_error < 1.e-5_rp)) error stop 'iterative radius'
+        if (.not. (time_error < 1.e-5_rp)) error stop 'iterative time'
+        if (.not. (abs(area-exact) < 1.e-5_rp*exact)) error stop 'iterative area'
+        call mesh%Delete()
+    end subroutine
+
+    ! Every step and lane must hold two complementary triangles, exactly once.
+    ! s counts steps from the seeds (negative backward), w runs from 0 to 1
+    ! along the seed curve and lanes gives the expected refinement per step.
+    subroutine check_tiles(mesh, s, w, lanes, forward, backward)
+        type(vtkPolyData), intent(in) :: mesh
+        real(rp), intent(in) :: s(:), w(:)
+        integer(id), intent(in) :: lanes(:)
+        logical, intent(in) :: forward, backward
+        type(vtkPointData) :: fields
+        type(vtkDataArray) :: rows
+        integer(id), allocatable :: ids(:)
+        logical, allocatable :: seen(:,:,:)
+        real(rp), allocatable :: across(:,:)
+        integer(id) :: n, cell, k, row, lane, expected
+        integer :: half, i
+        real(rp) :: a(3), b(3)
+
+        n = size(lanes,kind=id)
+        allocate(seen(-n:n-1_id,maxval(lanes),2), across(-n:n-1_id,maxval(lanes)))
+        seen = .false.
+        across = 0._rp
+        call mesh%GetPointData(fields)
+        call fields%GetArray('iteration',rows)
+        if (rows%GetNumberOfTuples() /= mesh%GetNumberOfPoints()) error stop 'iteration count'
+        if (.not. all(abs(s-anint(s)) < 1.e-4_rp)) error stop 'point between steps'
+        do cell = 0_id, mesh%GetNumberOfCells()-1_id
+            if (mesh%GetCellType(cell) /= 5_ip) error stop 'not a triangle'
+            call mesh%GetCellPointIds(cell,ids)
+            if (size(ids) /= 3) error stop 'triangle size'
+            if (any(ids < 0_id) .or. any(ids >= mesh%GetNumberOfPoints())) error stop 'triangle point id'
+            a = s(ids+1_id)
+            k = floor(sum(a)/3,id)
+            if (k < -n .or. k >= n) error stop 'step range'
+            row = merge(k,-k-1_id,k >= 0_id)
+            do i = 1, 3
+                if (nint(rows%GetComponent(ids(i),0_ip),id) /= row) error stop 'iteration value'
+            end do
+            b = w(ids+1_id)*real(lanes(row+1_id),rp)
+            lane = floor(sum(b)/3,id)+1_id
+            if (lane < 1_id .or. lane > lanes(row+1_id)) error stop 'lane range'
+            if (.not. (abs(minval(a)-real(k,rp)) < 1.e-4_rp .and. abs(maxval(a)-real(k+1_id,rp)) < 1.e-4_rp)) &
+                error stop 'triangle step'
+            if (.not. (abs(minval(b)-real(lane-1_id,rp)) < 1.e-4_rp .and. abs(maxval(b)-real(lane,rp)) < 1.e-4_rp)) &
+                error stop 'triangle lane'
+            half = merge(1,2,sum(a)/3-real(k,rp) < 0.5_rp)
+            if (seen(k,lane,half)) error stop 'overlapping triangles'
+            seen(k,lane,half) = .true.
+            across(k,lane) = across(k,lane)+sum(b)/3-real(lane-1_id,rp)
+        end do
+        do k = -n, n-1_id
+            row = merge(k,-k-1_id,k >= 0_id)
+            expected = merge(lanes(row+1_id),0_id,merge(forward,backward,k >= 0_id))
+            if (.not. all(seen(k,:expected,:)) .or. any(seen(k,expected+1_id:,:))) error stop 'surface gap'
+            if (.not. all(abs(across(k,:expected)-1._rp) < 1.e-3_rp)) error stop 'triangles share a side'
+        end do
+        call rows%Delete()
+        call fields%Delete()
+    end subroutine
+
+    ! Total area. Normals must be consistent on each side of the seeds: along z
+    ! for a plane, or radial when the axis of a cylinder is given.
+    subroutine measure(mesh, x, area, axis)
+        type(vtkPolyData), intent(in) :: mesh
+        real(rp), intent(in) :: x(:,:)
+        real(rp), intent(out) :: area
+        real(rp), intent(in), optional :: axis(2)
+        integer(id), allocatable :: ids(:)
+        integer(id) :: cell
+        integer :: side
+        real(rp) :: p(3,3), normal(3), outward(3), facing, orientation(2)
+
+        area = 0._rp
+        orientation = 0._rp
+        do cell = 0_id, mesh%GetNumberOfCells()-1_id
+            call mesh%GetCellPointIds(cell,ids)
+            p = x(:,ids+1_id)
+            normal = cross_product(p(:,2)-p(:,1),p(:,3)-p(:,1))
+            if (.not. (norm2(normal) > 1.e-6_rp)) error stop 'degenerate triangle'
+            area = area+norm2(normal)/2
+            outward = [0._rp,0._rp,1._rp]
+            side = 1
+            if (present(axis)) then
+                outward = [sum(p(1,:))/3-axis(1),sum(p(2,:))/3-axis(2),0._rp]
+                if (outward(2) < 0._rp) side = 2
+            end if
+            facing = dot_product(normal,outward)/(norm2(normal)*norm2(outward))
+            if (.not. (abs(facing) > 0.999_rp)) error stop 'triangle normal'
+            if (orientation(side) == 0._rp) orientation(side) = sign(1._rp,facing)
+            if (.not. (facing*orientation(side) > 0._rp)) error stop 'triangle orientation'
+        end do
+    end subroutine
+
+    subroutine read_times(mesh, t)
+        type(vtkPolyData), intent(in) :: mesh
+        real(rp), allocatable, intent(out) :: t(:)
+        type(vtkPointData) :: fields
+        type(vtkDataArray) :: times
+        integer(id) :: k
+        call mesh%GetPointData(fields)
+        call fields%GetArray('IntegrationTime',times)
+        if (times%GetNumberOfTuples() /= mesh%GetNumberOfPoints()) error stop 'time count'
+        allocate(t(mesh%GetNumberOfPoints()))
+        do k = 1_id, size(t,kind=id)
+            t(k) = times%GetComponent(k-1_id,0_ip)
+        end do
+        call times%Delete()
+        call fields%Delete()
     end subroutine
 
     subroutine expect(surface, points, cells)
