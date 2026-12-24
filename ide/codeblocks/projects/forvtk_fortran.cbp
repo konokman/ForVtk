@@ -124,6 +124,24 @@
     <Unit filename="../../../src/ForVtkDisplayHotkeys_m.f90" />
     <Unit filename="../../../src/ForVtkLifecycleDiagnostics_m.f90" />
     <Unit filename="../../../src/ForVtkScalarHotkeys_m.f90" />
+    <Unit filename="../../../src/vtkPolyDataNormals_m.f90" />
+    <Unit filename="../../../src/vtkCleanPolyData_m.f90" />
+    <Unit filename="../../../src/vtkConnectivityFilter_m.f90" />
+    <Unit filename="../../../src/vtkMassProperties_m.f90" />
+    <Unit filename="../../../src/vtkFeatureEdges_m.f90" />
+    <Unit filename="../../../src/vtkMeshQuality_m.f90" />
+    <Unit filename="../../../src/vtkIntegrateAttributes_m.f90" />
+    <Unit filename="../../../src/vtkDataSetSurfaceFilter_m.f90" />
+    <Unit filename="../../../src/vtkTriangleFilter_m.f90" />
+    <Unit filename="../../../src/vtkArrayCalculator_m.f90" />
+    <Unit filename="../../../src/vtkGradientFilter_m.f90" />
+    <Unit filename="../../../src/vtkWarpVector_m.f90" />
+    <Unit filename="../../../src/vtkStreamTracer_m.f90" />
+    <Unit filename="../../../src/vtkStreamSurface_m.f90" />
+    <Unit filename="../../../src/vtkPointPicker_m.f90" />
+    <Unit filename="../../../src/vtkCellPicker_m.f90" />
+    <Unit filename="../../../src/vtkTextActor_m.f90" />
+    <Unit filename="../../../src/ForVtkMouseInteractor_m.f90" />
     <Extensions />
   </Project>
 </CodeBlocks_project_file>

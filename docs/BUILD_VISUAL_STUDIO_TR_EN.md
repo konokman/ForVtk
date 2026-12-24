@@ -27,9 +27,9 @@ Visual Studio'yu kapatın. Depo kökünden yukarıdaki betiği çalıştırın. 
 
 ## Supported configuration / Desteklenen yapılandırma
 
-Release x64 only: Windows 10 x64, Visual Studio 2022, Intel ifx 2025.2.1 and MSVC-built VTK 9.6 were used for validation. Debug, other compilers and other VTK configurations are not validated. VTK and compiler runtimes are external dependencies, not bundled.
+Release x64 only: Windows 10 x64, Visual Studio 2022, Intel ifx 2025.2.1 and MSVC-built VTK 9.6 were used for validation. For v0.1.10-beta, the native solution build and `nogui` runs were repeated on Windows Server 2025 with ifx 2026.0.0. Debug, other compilers and other VTK configurations are not validated. VTK and compiler runtimes are external dependencies, not bundled.
 
-Yalnızca Release x64: Windows 10 x64, Visual Studio 2022, Intel ifx 2025.2.1 ve MSVC ile derlenmiş VTK 9.6 doğrulamada kullanılmıştır. Debug, diğer derleyiciler ve diğer VTK yapılandırmaları doğrulanmamıştır. VTK ve derleyici çalışma zamanı dış bağımlılıklardır; dağıtıma dahil değildir.
+Yalnızca Release x64: Windows 10 x64, Visual Studio 2022, Intel ifx 2025.2.1 ve MSVC ile derlenmiş VTK 9.6 doğrulamada kullanılmıştır. v0.1.10-beta için native çözüm derlemesi ve `nogui` koşuları Windows Server 2025 üzerinde ifx 2026.0.0 ile yinelenmiştir. Debug, diğer derleyiciler ve diğer VTK yapılandırmaları doğrulanmamıştır. VTK ve derleyici çalışma zamanı dış bağımlılıklardır; dağıtıma dahil değildir.
 
 For a non-default VTK installation / Varsayılan dışındaki VTK kurulumu için:
 

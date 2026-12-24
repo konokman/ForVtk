@@ -6,7 +6,7 @@
 #include <vtkCellType.h>
 
 VTK_ABI_NAMESPACE_BEGIN
-extern "C" int forvtk_test_native_enum_value(int index)
+extern "C" __declspec(dllexport) int forvtk_test_native_enum_value(int index)
 {
     static const int values[] = {
         VTK_VOID,
@@ -166,7 +166,7 @@ extern "C" int forvtk_test_native_enum_value(int index)
     return index >= 0 && index < static_cast<int>(sizeof(values) / sizeof(values[0]))
         ? values[index] : -1;
 }
-extern "C" int forvtk_test_mapper_enum_value(int index)
+extern "C" __declspec(dllexport) int forvtk_test_mapper_enum_value(int index)
 {
     static const int values[] = {
         VTK_RESOLVE_OFF,
@@ -193,7 +193,7 @@ extern "C" int forvtk_test_mapper_enum_value(int index)
 VTK_ABI_NAMESPACE_END
 
 VTK_ABI_NAMESPACE_BEGIN
-extern "C" int forvtk_test_attribute_enum_value(int index)
+extern "C" __declspec(dllexport) int forvtk_test_attribute_enum_value(int index)
 {
     static const int values[] = {
         vtkDataObject::FIELD_ASSOCIATION_POINTS,
@@ -250,7 +250,7 @@ extern "C" int forvtk_test_attribute_enum_value(int index)
 VTK_ABI_NAMESPACE_END
 
 VTK_ABI_NAMESPACE_BEGIN
-extern "C" int forvtk_test_property_enum_value(int index)
+extern "C" __declspec(dllexport) int forvtk_test_property_enum_value(int index)
 {
     static const int values[] = {
         VTK_FLAT,

@@ -51,7 +51,7 @@ Release | x64 seçin, Build Solution ile derleyin, bir öğreticiyi başlangıç
 
 ## Code::Blocks 25.03 – GNU Fortran (CMake olmadan)
 
-Dokuz projelik workspace, Fortran kütüphaneleri ve altı XML öğreticisi için GFortran; MSVC ile derlenmiş VTK 9.6 köprüsü için MSVC/MSBuild kullanır. Bu yol Intel ifx gerektirmez. Windows Release x64 ve GFortran 15.2.0 ile test edilmiştir.
+Dokuz projelik workspace, Fortran kütüphaneleri ve altı XML öğreticisi için GFortran; MSVC ile derlenmiş VTK 9.6 köprüsü için MSVC/MSBuild kullanır. Bu yol Intel ifx gerektirmez. Derleme betikleri Windows Release x64 ve GFortran 16.2.0 ile test edilmiştir.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\ide\codeblocks\open_codeblocks.ps1
@@ -61,7 +61,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\ide\codeblocks\open_codebl
 
 ## Kurulum ve derleme (CMake)
 
-Testleri çalıştırmak için Python 3 kullanın. GNU Fortran modüllerini ifx modüllerinden ayrı tutun. Windows x64, Visual Studio 2022 C++ araçları, Intel ifx 2025.2.x, CMake 3.24+ ve uyumlu MSVC ile derlenmiş VTK 9.6 gerekir. Intel/Visual Studio ortamını başlatın; yolları kurulumunuza göre değiştirin. Komutları kaynak kökünde çalıştırın. VTK ve derleyici çalışma zamanı DLL dosyaları ayrıca edinilmelidir.
+Testleri çalıştırmak için Python 3 kullanın. GNU Fortran modüllerini ifx modüllerinden ayrı tutun. Windows x64, Visual Studio 2022 C++ araçları, Intel ifx (2026.0.0, Ninja üreteciyle test edildi), CMake 3.24+ ve uyumlu MSVC ile derlenmiş VTK 9.6 gerekir. Intel/Visual Studio ortamını başlatın; yolları kurulumunuza göre değiştirin. Komutları kaynak kökünde çalıştırın. VTK ve derleyici çalışma zamanı DLL dosyaları ayrıca edinilmelidir.
 
 ```powershell
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DVTK_DIR="C:/Program Files (x86)/VTK/lib/cmake/vtk-9.6" -T "fortran=ifx" -DFORVTK_ENABLE_RELEASE_INSTALL=ON
@@ -92,4 +92,4 @@ ForVtk ve FBS-1.0 gelişmeye devam etmektedir; taslağın tüm hükümlerine tam
 
 ## Teşekkür ve yapay zekâ destekli geliştirme
 
-ForVtk, ChatGPT (OpenAI) yardımıyla geliştirilmiştir. ChatGPT; mimari, Fortran binding’leri, C++ birlikte çalışabilirliği, kod üretimi, hata giderme, test ve dokümantasyon süreçlerine katkı sağlamıştır. Proje geliştiricisi hedefleri, tasarım kararlarını, teknik gereksinimleri, doğrulama ve yayın yönetimini yönlendirir.
+ForVtk, ChatGPT (OpenAI) yardımıyla geliştirilmiştir. ChatGPT; mimari, Fortran binding’leri, C++ birlikte çalışabilirliği, kod üretimi, hata giderme, test ve dokümantasyon süreçlerine katkı sağlamıştır. Claude Code (Anthropic); Fortran binding’leri, C++ birlikte çalışabilirliği, regresyon testleri, hata giderme, yayın doğrulaması ve dokümantasyon çalışmalarına yardımcı olmuştur. Proje geliştiricisi hedefleri, tasarım kararlarını, teknik gereksinimleri, doğrulama ve yayın yönetimini yönlendirir.

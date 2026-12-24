@@ -50,7 +50,7 @@ Select Release | x64, build the solution, set a tutorial as startup project and 
 
 ## Code::Blocks 25.03 – GNU Fortran (without CMake)
 
-The nine-project workspace uses GFortran for the Fortran libraries and six XML tutorials, and MSVC/MSBuild for the C++ bridge to MSVC-built VTK 9.6. Intel ifx is not required for this route. Windows Release x64 with GFortran 15.2.0 has been tested.
+The nine-project workspace uses GFortran for the Fortran libraries and six XML tutorials, and MSVC/MSBuild for the C++ bridge to MSVC-built VTK 9.6. Intel ifx is not required for this route. Its build scripts have been tested on Windows Release x64 with GFortran 16.2.0.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\ide\codeblocks\open_codeblocks.ps1
@@ -60,7 +60,7 @@ Build the three libraries in order, then the tutorials. See the [Code::Blocks bu
 
 ## Requirements and build (CMake)
 
-Use Python 3 for the test suite. Keep GNU Fortran modules separate from ifx modules. Windows x64, Visual Studio 2022 with C++ tools, Intel ifx 2025.2.x, CMake 3.24+, and compatible MSVC-built VTK 9.6 with the components requested in CMakeLists.txt. Use an initialized Intel/Visual Studio environment and adjust paths. Run from the source root. VTK and compiler runtime DLLs must be obtained separately.
+Use Python 3 for the test suite. Keep GNU Fortran modules separate from ifx modules. Windows x64, Visual Studio 2022 with C++ tools, Intel ifx (2026.0.0 tested with the Ninja generator), CMake 3.24+, and compatible MSVC-built VTK 9.6 with the components requested in CMakeLists.txt. Use an initialized Intel/Visual Studio environment and adjust paths. Run from the source root. VTK and compiler runtime DLLs must be obtained separately.
 
 ```powershell
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DVTK_DIR="C:/Program Files (x86)/VTK/lib/cmake/vtk-9.6" -T "fortran=ifx" -DFORVTK_ENABLE_RELEASE_INSTALL=ON
@@ -91,4 +91,4 @@ Both ForVtk and FBS-1.0 are evolving; full compliance with all provisions of the
 
 ## Acknowledgments and AI-assisted development
 
-ForVtk was developed with the assistance of ChatGPT (OpenAI), including contributions to architecture, Fortran bindings, C++ interoperability, code generation, debugging, testing and documentation. The project maintainer directs the objectives, design decisions, technical requirements, validation and release management.
+ForVtk was developed with the assistance of ChatGPT (OpenAI), including contributions to architecture, Fortran bindings, C++ interoperability, code generation, debugging, testing and documentation. Claude Code (Anthropic) assisted with Fortran bindings, C++ interoperability, regression tests, debugging, release verification and documentation. The project maintainer directs the objectives, design decisions, technical requirements, validation and release management.
