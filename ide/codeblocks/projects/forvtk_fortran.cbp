@@ -138,6 +138,7 @@
     <Unit filename="../../../src/vtkWarpVector_m.f90" />
     <Unit filename="../../../src/vtkStreamTracer_m.f90" />
     <Unit filename="../../../src/vtkStreamSurface_m.f90" />
+    <Unit filename="../../../src/vtkEvenlySpacedStreamlines2D_m.f90" />
     <Unit filename="../../../src/vtkPointPicker_m.f90" />
     <Unit filename="../../../src/vtkCellPicker_m.f90" />
     <Unit filename="../../../src/vtkTextActor_m.f90" />

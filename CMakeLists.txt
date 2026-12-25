@@ -98,6 +98,7 @@ add_library(forvtk SHARED
   src/vtkGradientFilter_bridge.cpp
   src/vtkStreamTracer_bridge.cpp
   src/vtkStreamSurface_bridge.cpp
+  src/vtkEvenlySpacedStreamlines2D_bridge.cpp
   src/vtkWarpVector_bridge.cpp
   src/vtkCellDataToPointData_bridge.cpp
   src/vtkProperty_bridge.cpp
@@ -153,6 +154,7 @@ add_library(forvtk_fortran STATIC
   src/vtkGradientFilter_m.f90
   src/vtkStreamTracer_m.f90
   src/vtkStreamSurface_m.f90
+  src/vtkEvenlySpacedStreamlines2D_m.f90
   src/vtkWarpVector_m.f90
   src/vtk_parallel_writer_abi_m.f90
   src/vtkXMLPUnstructuredGridWriter_m.f90
@@ -539,6 +541,15 @@ if(FORVTK_BUILD_XML_REGRESSION)
     add_test(NAME surface_${mode} COMMAND test_stream_surface
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/stream_${field}.vtu" "${mode}")
     set_property(TEST surface_${mode} PROPERTY ENVIRONMENT_MODIFICATION
+      "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+  endforeach()
+  add_executable(test_evenly_spaced_streamlines "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_evenly_spaced_streamlines.f90")
+  target_link_libraries(test_evenly_spaced_streamlines PRIVATE ForVtk::fortran)
+  foreach(mode IN ITEMS uniform rotation contract)
+    add_test(NAME evenly_${mode} COMMAND test_evenly_spaced_streamlines
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/stream_planar.vtu" "${mode}")
+    set_tests_properties(evenly_${mode} PROPERTIES TIMEOUT 120)
+    set_property(TEST evenly_${mode} PROPERTY ENVIRONMENT_MODIFICATION
       "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
   endforeach()
   add_executable(test_feature_edges tests/test_feature_edges.f90)

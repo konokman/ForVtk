@@ -88,6 +88,7 @@
     <ClCompile Include="..\..\..\src\vtkMeshQuality_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkStreamTracer_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkStreamSurface_bridge.cpp" />
+    <ClCompile Include="..\..\..\src\vtkEvenlySpacedStreamlines2D_bridge.cpp" />
     <ClCompile Include="..\..\..\src\ForVtkLegacyDemoCompatibility_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkPointPicker_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkCellPicker_bridge.cpp" />

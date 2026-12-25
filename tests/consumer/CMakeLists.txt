@@ -171,6 +171,17 @@ foreach(mode IN ITEMS cylinder contract refine iterative_cylinder)
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 endforeach()
 
+add_executable(test_evenly_spaced_streamlines "${CORE}/tests/test_evenly_spaced_streamlines.f90")
+target_link_libraries(test_evenly_spaced_streamlines PRIVATE ForVtk::fortran)
+foreach(mode IN ITEMS uniform rotation contract)
+  add_test(NAME evenly_${mode} COMMAND test_evenly_spaced_streamlines
+    "${CORE}/tests/data/stream_planar.vtu" "${mode}")
+  set_tests_properties(evenly_${mode} PROPERTIES TIMEOUT 120)
+  set_property(TEST evenly_${mode} PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:${VTK_BIN}"
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+endforeach()
+
 if(FORVTK_DISPLAY_CHECKS)
   add_library(pick_pixels SHARED "${CORE}/tests/test_pick_pixels.cpp")
   target_compile_features(pick_pixels PRIVATE cxx_std_17)
