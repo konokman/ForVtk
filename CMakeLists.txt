@@ -99,6 +99,9 @@ add_library(forvtk SHARED
   src/vtkStreamTracer_bridge.cpp
   src/vtkStreamSurface_bridge.cpp
   src/vtkEvenlySpacedStreamlines2D_bridge.cpp
+  src/vtkParallelVectors_bridge.cpp
+  src/vtkVortexCore_bridge.cpp
+  src/vtkVectorFieldTopology_bridge.cpp
   src/vtkWarpVector_bridge.cpp
   src/vtkCellDataToPointData_bridge.cpp
   src/vtkProperty_bridge.cpp
@@ -155,6 +158,9 @@ add_library(forvtk_fortran STATIC
   src/vtkStreamTracer_m.f90
   src/vtkStreamSurface_m.f90
   src/vtkEvenlySpacedStreamlines2D_m.f90
+  src/vtkParallelVectors_m.f90
+  src/vtkVortexCore_m.f90
+  src/vtkVectorFieldTopology_m.f90
   src/vtkWarpVector_m.f90
   src/vtk_parallel_writer_abi_m.f90
   src/vtkXMLPUnstructuredGridWriter_m.f90
@@ -550,6 +556,33 @@ if(FORVTK_BUILD_XML_REGRESSION)
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/stream_planar.vtu" "${mode}")
     set_tests_properties(evenly_${mode} PROPERTIES TIMEOUT 120)
     set_property(TEST evenly_${mode} PROPERTY ENVIRONMENT_MODIFICATION
+      "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+  endforeach()
+  add_executable(test_parallel_vectors "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_parallel_vectors.f90")
+  target_link_libraries(test_parallel_vectors PRIVATE ForVtk::fortran)
+  foreach(mode IN ITEMS curve contract)
+    add_test(NAME parallel_${mode} COMMAND test_parallel_vectors
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/vector_core.vtu" "${mode}")
+    set_tests_properties(parallel_${mode} PROPERTIES TIMEOUT 120)
+    set_property(TEST parallel_${mode} PROPERTY ENVIRONMENT_MODIFICATION
+      "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+  endforeach()
+  add_executable(test_vortex_core "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_vortex_core.f90")
+  target_link_libraries(test_vortex_core PRIVATE ForVtk::fortran)
+  foreach(mode IN ITEMS axis contract)
+    add_test(NAME vortex_${mode} COMMAND test_vortex_core
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/vector_core.vtu" "${mode}")
+    set_tests_properties(vortex_${mode} PROPERTIES TIMEOUT 120)
+    set_property(TEST vortex_${mode} PROPERTY ENVIRONMENT_MODIFICATION
+      "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+  endforeach()
+  add_executable(test_vector_field_topology "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_vector_field_topology.f90")
+  target_link_libraries(test_vector_field_topology PRIVATE ForVtk::fortran)
+  foreach(mode IN ITEMS planar solid contract)
+    add_test(NAME topology_${mode} COMMAND test_vector_field_topology
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/" "${mode}")
+    set_tests_properties(topology_${mode} PROPERTIES TIMEOUT 120)
+    set_property(TEST topology_${mode} PROPERTY ENVIRONMENT_MODIFICATION
       "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
   endforeach()
   add_executable(test_feature_edges tests/test_feature_edges.f90)

@@ -125,6 +125,9 @@ vtkCutter_m.f90
 vtkStreamTracer_m.f90
 vtkStreamSurface_m.f90
 vtkEvenlySpacedStreamlines2D_m.f90
+vtkParallelVectors_m.f90
+vtkVortexCore_m.f90
+vtkVectorFieldTopology_m.f90
 vtkPointPicker_m.f90
 vtkCellPicker_m.f90
 vtkTextActor_m.f90

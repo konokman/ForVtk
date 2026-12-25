@@ -104,6 +104,9 @@
       <File RelativePath="..\..\..\src\vtkStreamTracer_m.f90" />
       <File RelativePath="..\..\..\src\vtkStreamSurface_m.f90" />
       <File RelativePath="..\..\..\src\vtkEvenlySpacedStreamlines2D_m.f90" />
+      <File RelativePath="..\..\..\src\vtkParallelVectors_m.f90" />
+      <File RelativePath="..\..\..\src\vtkVortexCore_m.f90" />
+      <File RelativePath="..\..\..\src\vtkVectorFieldTopology_m.f90" />
       <File RelativePath="..\..\..\src\vtkPointPicker_m.f90" />
       <File RelativePath="..\..\..\src\vtkCellPicker_m.f90" />
       <File RelativePath="..\..\..\src\vtkTextActor_m.f90" />

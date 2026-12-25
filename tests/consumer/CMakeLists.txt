@@ -182,6 +182,39 @@ foreach(mode IN ITEMS uniform rotation contract)
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 endforeach()
 
+add_executable(test_parallel_vectors "${CORE}/tests/test_parallel_vectors.f90")
+target_link_libraries(test_parallel_vectors PRIVATE ForVtk::fortran)
+foreach(mode IN ITEMS curve contract)
+  add_test(NAME parallel_${mode} COMMAND test_parallel_vectors
+    "${CORE}/tests/data/vector_core.vtu" "${mode}")
+  set_tests_properties(parallel_${mode} PROPERTIES TIMEOUT 120)
+  set_property(TEST parallel_${mode} PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:${VTK_BIN}"
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+endforeach()
+
+add_executable(test_vortex_core "${CORE}/tests/test_vortex_core.f90")
+target_link_libraries(test_vortex_core PRIVATE ForVtk::fortran)
+foreach(mode IN ITEMS axis contract)
+  add_test(NAME vortex_${mode} COMMAND test_vortex_core
+    "${CORE}/tests/data/vector_core.vtu" "${mode}")
+  set_tests_properties(vortex_${mode} PROPERTIES TIMEOUT 120)
+  set_property(TEST vortex_${mode} PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:${VTK_BIN}"
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+endforeach()
+
+add_executable(test_vector_field_topology "${CORE}/tests/test_vector_field_topology.f90")
+target_link_libraries(test_vector_field_topology PRIVATE ForVtk::fortran)
+foreach(mode IN ITEMS planar solid contract)
+  add_test(NAME topology_${mode} COMMAND test_vector_field_topology
+    "${CORE}/tests/data/" "${mode}")
+  set_tests_properties(topology_${mode} PROPERTIES TIMEOUT 120)
+  set_property(TEST topology_${mode} PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:${VTK_BIN}"
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+endforeach()
+
 if(FORVTK_DISPLAY_CHECKS)
   add_library(pick_pixels SHARED "${CORE}/tests/test_pick_pixels.cpp")
   target_compile_features(pick_pixels PRIVATE cxx_std_17)
