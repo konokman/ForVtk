@@ -30,7 +30,7 @@ Mevcut type-bound bildirim envanterinden çıkarılan kullanıcıya yönelik isi
 | `vtkTriangleFilter` | `vtkTriangleFilter_m.f90` | `New`, `SetInputData`, `Update`, `GetOutput` |
 | `vtkWarpVector` | `vtkWarpVector_m.f90` | `New`, `SetInputData`, `SetInputArrayToProcess`, `SetScaleFactor`, `Update`, `GetOutput` |
 | `vtkIntegrateAttributes` | `vtkIntegrateAttributes_m.f90` | `New`, `SetInputData`, `Update`, `GetOutput` |
-| `vtkGradientFilter` | `vtkGradientFilter_m.f90` | `New`, `SetInputData`, `SetInputScalars`, `SetResultArrayName`, `SetComputeDivergence`, `SetComputeVorticity`, `SetComputeQCriterion`, `Update`, `GetOutput` |
+| `vtkGradientFilter` | `vtkGradientFilter_m.f90` | `New`, `SetInputData`, `SetInputScalars`, `SetResultArrayName`, `GetResultArrayName`, `SetDivergenceArrayName`, `GetDivergenceArrayName`, `SetVorticityArrayName`, `GetVorticityArrayName`, `SetQCriterionArrayName`, `GetQCriterionArrayName`, `SetComputeGradient`, `GetComputeGradient`, `SetComputeDivergence`, `SetComputeVorticity`, `SetComputeQCriterion`, `Update`, `GetOutput` |
 | `vtkArrayCalculator` | `vtkArrayCalculator_m.f90` | `New`, `SetInputData`, `SetAttributeTypeToCellData`, `SetAttributeTypeToPointData`, `AddVectorArrayName`, `SetFunction`, `SetResultArrayName`, `Update`, `GetOutput` |
 | `vtkPolyDataNormals` | `vtkPolyDataNormals_m.f90` | `New`, `SetInputData`, `Update`, `GetOutput`, `SetComputePointNormals`, `SetComputeCellNormals`, `SetSplitting`, `SetFeatureAngle`, `GetFeatureAngle`, `SetFlipNormals`, `GetFlipNormals`, `FlipNormalsOn`, `FlipNormalsOff`, `SetAutoOrientNormals`, `GetAutoOrientNormals`, `AutoOrientNormalsOn`, `AutoOrientNormalsOff`, `SetConsistency`, `GetConsistency`, `ConsistencyOn`, `ConsistencyOff`, `SetNonManifoldTraversal`, `GetNonManifoldTraversal`, `NonManifoldTraversalOn`, `NonManifoldTraversalOff` |
 | `vtkFeatureEdges` | `vtkFeatureEdges_m.f90` | `New`, `SetInputData`, `Update`, `GetOutput`, `SetFeatureAngle`, `GetFeatureAngle`, `SetBoundaryEdges`, `GetBoundaryEdges`, `BoundaryEdgesOn`, `BoundaryEdgesOff`, `SetFeatureEdges`, `GetFeatureEdges`, `FeatureEdgesOn`, `FeatureEdgesOff`, `SetManifoldEdges`, `GetManifoldEdges`, `ManifoldEdgesOn`, `ManifoldEdgesOff`, `SetNonManifoldEdges`, `GetNonManifoldEdges`, `NonManifoldEdgesOn`, `NonManifoldEdgesOff`, `SetColoring`, `GetColoring`, `ColoringOn`, `ColoringOff`, `ExtractAllEdgeTypesOn`, `ExtractAllEdgeTypesOff` |
@@ -141,6 +141,24 @@ call position%Delete()
 ```
 
 The result is the coordinate of the actor, not a copy, and your variable owns one reference. `SetDisplayPosition` changes the coordinate system back to pixels. / Sonuç kopya değil, aktörün kendi koordinatıdır ve değişkeniniz bir başvurunun sahibidir. `SetDisplayPosition` koordinat sistemini yeniden piksele çevirir.
+
+### `vtkGradientFilter` result names / sonuç adları
+
+```fortran
+call filter%SetDivergenceArrayName('Velocity divergence')
+call filter%SetComputeDivergence(.true.)
+call filter%SetComputeGradient(.false.)
+```
+
+The output keeps the arrays of the input. If a result has the name of an input array, it replaces that array in the output; the input object does not change. Set another name to keep both. Until you set a name, the getter returns an empty text and VTK uses `Gradients`, `Divergence`, `Vorticity` and `Q-criterion`. `SetComputeGradient(.false.)` leaves out only the nine-component gradient; divergence, vorticity and the Q criterion are still computed.
+
+Çıktı, girdinin dizilerini korur. Bir sonuç girdi dizisiyle aynı adı taşırsa çıktıda o dizinin yerine geçer; girdi nesnesi değişmez. İkisini de korumak için başka ad verin. Ad verilene kadar okuma metodu boş metin döndürür ve VTK `Gradients`, `Divergence`, `Vorticity`, `Q-criterion` adlarını kullanır. `SetComputeGradient(.false.)` yalnız dokuz bileşenli gradyanı çıkarır; diverjans, girdap ve Q ölçütü yine hesaplanır.
+
+### `vtkPolyData` `InsertNextCell`
+
+A `VTK_POLY_LINE` can have two points or more. `vtkPolyData` stores lines and polylines together and derives the type from the number of points, so a polyline with two points reads back as `VTK_LINE`. `vtkUnstructuredGrid` stores the type and returns `VTK_POLY_LINE`.
+
+`VTK_POLY_LINE` iki veya daha çok noktalı olabilir. `vtkPolyData` çizgileri ve çoklu çizgileri birlikte saklar ve türü nokta sayısından türetir; bu nedenle iki noktalı çoklu çizgi `VTK_LINE` olarak okunur. `vtkUnstructuredGrid` türü saklar ve `VTK_POLY_LINE` döndürür.
 
 ### `vtkScalarBarActor` `GetLookupTable`
 

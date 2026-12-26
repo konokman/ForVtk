@@ -66,7 +66,8 @@ API long long fv_poly_insert_cell(void* g, int type, long long count,
         case VTK_VERTEX: if (count == 1) group = 0; break;
         case VTK_POLY_VERTEX: if (count >= 2) group = 0; break;
         case VTK_LINE: if (count == 2) group = 1; break;
-        case VTK_POLY_LINE: if (count >= 3) group = 1; break;
+        // vtkPolyData derives the type from the size, so two points read back as VTK_LINE.
+        case VTK_POLY_LINE: if (count >= 2) group = 1; break;
         case VTK_TRIANGLE: if (count == 3) group = 2; break;
         case VTK_QUAD: if (count == 4) group = 2; break;
         case VTK_POLYGON: if (count >= 5) group = 2; break;

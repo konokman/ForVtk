@@ -223,6 +223,20 @@ foreach(mode IN ITEMS geometry contract)
     "PATH=path_list_prepend:${VTK_BIN}"
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 endforeach()
+add_executable(test_gradient_names "${CORE}/tests/test_gradient_names.f90")
+target_link_libraries(test_gradient_names PRIVATE ForVtk::fortran)
+foreach(mode IN ITEMS fields contract)
+  add_test(NAME gradient_${mode} COMMAND test_gradient_names "${mode}")
+  set_property(TEST gradient_${mode} PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:${VTK_BIN}"
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+endforeach()
+add_executable(test_polydata_lines "${CORE}/tests/test_polydata_lines.f90")
+target_link_libraries(test_polydata_lines PRIVATE ForVtk::fortran)
+add_test(NAME polydata_lines COMMAND test_polydata_lines polydata_lines.vtp)
+set_property(TEST polydata_lines PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:${VTK_BIN}"
+  "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 add_executable(test_display_state "${CORE}/tests/test_display_state.f90")
 target_link_libraries(test_display_state PRIVATE ForVtk::fortran)
 add_test(NAME display_state COMMAND test_display_state)

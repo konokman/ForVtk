@@ -7,12 +7,30 @@ module vtkGradientFilter_m
     private
     public :: vtkGradientFilter
 
+    ! Derivatives of a point or cell array.
+    !
+    ! - The output keeps the input arrays. A result with the name of an input array
+    !   replaces that array in the output. Give the results other names to keep both.
+    ! - A name is empty until it is set. VTK then uses Gradients, Divergence,
+    !   Vorticity and Q-criterion.
+    ! - SetComputeGradient(.false.) leaves out only the gradient array. The other
+    !   results do not need it. The default is on for the gradient and off for the
+    !   others, which need an array with three components.
     type, extends(vtkObjectHandle) :: vtkGradientFilter
     contains
         procedure :: New => filter_new
         procedure :: SetInputData => filter_set_input
         procedure :: SetInputScalars => set_input_scalars
         procedure :: SetResultArrayName => set_result_name
+        procedure :: SetDivergenceArrayName => set_divergence_name
+        procedure :: SetVorticityArrayName => set_vorticity_name
+        procedure :: SetQCriterionArrayName => set_q_criterion_name
+        procedure :: GetResultArrayName => get_result_name
+        procedure :: GetDivergenceArrayName => get_divergence_name
+        procedure :: GetVorticityArrayName => get_vorticity_name
+        procedure :: GetQCriterionArrayName => get_q_criterion_name
+        procedure :: SetComputeGradient => set_compute_gradient
+        procedure :: GetComputeGradient => get_compute_gradient
         procedure :: SetComputeDivergence => set_compute_divergence
         procedure :: SetComputeVorticity => set_compute_vorticity
         procedure :: SetComputeQCriterion => set_compute_q_criterion
@@ -64,6 +82,59 @@ module vtkGradientFilter_m
             type(c_ptr), value :: p
             integer(c_int), value :: enabled
         end subroutine
+        subroutine set_divergence_name_c(p, name) bind(c, name="vtkGradientFilter_SetDivergenceArrayName")
+            import :: c_ptr, c_char
+            type(c_ptr), value :: p
+            character(kind=c_char), intent(in) :: name(*)
+        end subroutine
+        subroutine set_vorticity_name_c(p, name) bind(c, name="vtkGradientFilter_SetVorticityArrayName")
+            import :: c_ptr, c_char
+            type(c_ptr), value :: p
+            character(kind=c_char), intent(in) :: name(*)
+        end subroutine
+        subroutine set_q_criterion_name_c(p, name) bind(c, name="vtkGradientFilter_SetQCriterionArrayName")
+            import :: c_ptr, c_char
+            type(c_ptr), value :: p
+            character(kind=c_char), intent(in) :: name(*)
+        end subroutine
+        function get_result_name_c(p, text, capacity) bind(c, name="vtkGradientFilter_GetResultArrayName") result(length)
+            import :: c_ptr, c_int, c_char
+            type(c_ptr), value :: p
+            character(kind=c_char), intent(inout) :: text(*)
+            integer(c_int), value :: capacity
+            integer(c_int) :: length
+        end function
+        function get_divergence_name_c(p, text, capacity) bind(c, name="vtkGradientFilter_GetDivergenceArrayName") result(length)
+            import :: c_ptr, c_int, c_char
+            type(c_ptr), value :: p
+            character(kind=c_char), intent(inout) :: text(*)
+            integer(c_int), value :: capacity
+            integer(c_int) :: length
+        end function
+        function get_vorticity_name_c(p, text, capacity) bind(c, name="vtkGradientFilter_GetVorticityArrayName") result(length)
+            import :: c_ptr, c_int, c_char
+            type(c_ptr), value :: p
+            character(kind=c_char), intent(inout) :: text(*)
+            integer(c_int), value :: capacity
+            integer(c_int) :: length
+        end function
+        function get_q_criterion_name_c(p, text, capacity) bind(c, name="vtkGradientFilter_GetQCriterionArrayName") result(length)
+            import :: c_ptr, c_int, c_char
+            type(c_ptr), value :: p
+            character(kind=c_char), intent(inout) :: text(*)
+            integer(c_int), value :: capacity
+            integer(c_int) :: length
+        end function
+        subroutine set_compute_gradient_c(p, enabled) bind(c, name="vtkGradientFilter_SetComputeGradient")
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int), value :: enabled
+        end subroutine
+        function get_compute_gradient_c(p) bind(c, name="vtkGradientFilter_GetComputeGradient") result(enabled)
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int) :: enabled
+        end function
     end interface
 contains
     subroutine set_compute_divergence(this, enabled)
@@ -121,4 +192,79 @@ contains
         character(*), intent(in) :: name
         if (c_associated(this%GetInternalHandle())) call name_c(this%GetInternalHandle(), trim(name)//c_null_char)
     end subroutine
+
+    subroutine set_divergence_name(this, name)
+        class(vtkGradientFilter), intent(inout) :: this
+        character(*), intent(in) :: name
+        if (c_associated(this%GetInternalHandle())) call set_divergence_name_c(this%GetInternalHandle(), trim(name)//c_null_char)
+    end subroutine
+
+    subroutine set_vorticity_name(this, name)
+        class(vtkGradientFilter), intent(inout) :: this
+        character(*), intent(in) :: name
+        if (c_associated(this%GetInternalHandle())) call set_vorticity_name_c(this%GetInternalHandle(), trim(name)//c_null_char)
+    end subroutine
+
+    subroutine set_q_criterion_name(this, name)
+        class(vtkGradientFilter), intent(inout) :: this
+        character(*), intent(in) :: name
+        if (c_associated(this%GetInternalHandle())) call set_q_criterion_name_c(this%GetInternalHandle(), trim(name)//c_null_char)
+    end subroutine
+
+    subroutine get_result_name(this, name)
+        class(vtkGradientFilter), intent(in) :: this
+        character(:), allocatable, intent(out) :: name
+        call read_name(this%GetInternalHandle(), get_result_name_c, name)
+    end subroutine
+
+    subroutine get_divergence_name(this, name)
+        class(vtkGradientFilter), intent(in) :: this
+        character(:), allocatable, intent(out) :: name
+        call read_name(this%GetInternalHandle(), get_divergence_name_c, name)
+    end subroutine
+
+    subroutine get_vorticity_name(this, name)
+        class(vtkGradientFilter), intent(in) :: this
+        character(:), allocatable, intent(out) :: name
+        call read_name(this%GetInternalHandle(), get_vorticity_name_c, name)
+    end subroutine
+
+    subroutine get_q_criterion_name(this, name)
+        class(vtkGradientFilter), intent(in) :: this
+        character(:), allocatable, intent(out) :: name
+        call read_name(this%GetInternalHandle(), get_q_criterion_name_c, name)
+    end subroutine
+
+    ! The first call of the bridge function returns the length, the second one the text.
+    subroutine read_name(p, get_c, name)
+        type(c_ptr), intent(in) :: p
+        procedure(get_result_name_c) :: get_c
+        character(:), allocatable, intent(out) :: name
+        character(kind=c_char), allocatable :: buffer(:)
+        integer(c_int) :: length, i
+
+        allocate(buffer(1))
+        length = get_c(p, buffer, 0_c_int)
+        allocate(character(len=length) :: name)
+        if (length < 1) return
+        deallocate(buffer)
+        allocate(buffer(length))
+        length = get_c(p, buffer, length)
+        do i = 1, length
+            name(i:i) = buffer(i)
+        end do
+    end subroutine
+
+    subroutine set_compute_gradient(this, enabled)
+        class(vtkGradientFilter), intent(inout) :: this
+        logical, intent(in) :: enabled
+        if (c_associated(this%GetInternalHandle())) &
+            call set_compute_gradient_c(this%GetInternalHandle(), merge(1_c_int, 0_c_int, enabled))
+    end subroutine
+
+    logical function get_compute_gradient(this) result(enabled)
+        class(vtkGradientFilter), intent(in) :: this
+        enabled = .false.
+        if (c_associated(this%GetInternalHandle())) enabled = get_compute_gradient_c(this%GetInternalHandle()) /= 0_c_int
+    end function
 end module

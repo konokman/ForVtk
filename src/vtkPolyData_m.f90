@@ -78,6 +78,7 @@ if(c_associated(this%GetInternalHandle()))n=c_poly_nc(this%GetInternalHandle())
 end function
 ! Fortran array adaptation of vtkPolyData::InsertNextCell.
 ! Point IDs and returned global cell IDs are zero-based; -1 means rejected.
+! A VTK_POLY_LINE needs two points or more. With two, GetCellType returns VTK_LINE.
 function poly_insert_cell(this, cellType, pointIds) result(n)
     class(vtkPolyData), intent(inout) :: this
     integer(ip), intent(in) :: cellType
