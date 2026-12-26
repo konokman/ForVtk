@@ -233,17 +233,19 @@ foreach(mode IN ITEMS fields contract)
 endforeach()
 add_executable(test_particle_paths "${CORE}/tests/test_particle_paths.f90")
 target_link_libraries(test_particle_paths PRIVATE ForVtk::fortran)
-foreach(mode IN ITEMS analytic requests ownership limits)
+foreach(mode IN ITEMS analytic requests ownership limits streaklines particles)
   add_test(NAME particle_paths_${mode} COMMAND test_particle_paths "${mode}")
   set_property(TEST particle_paths_${mode} PROPERTY ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:${VTK_BIN}"
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 endforeach()
-add_test(NAME particle_paths_threads COMMAND test_particle_paths limits)
-set_property(TEST particle_paths_threads PROPERTY ENVIRONMENT "VTK_SMP_BACKEND_IN_USE=STDThread" "VTK_SMP_MAX_THREADS=4")
-set_property(TEST particle_paths_threads PROPERTY ENVIRONMENT_MODIFICATION
-  "PATH=path_list_prepend:${VTK_BIN}"
-  "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+foreach(mode IN ITEMS limits streaklines particles)
+  add_test(NAME particle_threads_${mode} COMMAND test_particle_paths "${mode}")
+  set_property(TEST particle_threads_${mode} PROPERTY ENVIRONMENT "VTK_SMP_BACKEND_IN_USE=STDThread" "VTK_SMP_MAX_THREADS=4")
+  set_property(TEST particle_threads_${mode} PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:${VTK_BIN}"
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+endforeach()
 add_executable(test_polydata_lines "${CORE}/tests/test_polydata_lines.f90")
 target_link_libraries(test_polydata_lines PRIVATE ForVtk::fortran)
 add_test(NAME polydata_lines COMMAND test_polydata_lines polydata_lines.vtp)

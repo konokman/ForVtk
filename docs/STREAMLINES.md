@@ -146,8 +146,8 @@ Son çağrıdakinden daha erken bir zaman istenebilir. Filtre bu durumda **ileri
 
 - VTK interpolates the velocity linearly between two time steps and makes two Runge-Kutta 4 steps in each interval. The accuracy depends on the size of the time steps, see the table below. / VTK, hızı iki zaman adımı arasında doğrusal ara değerler ve her aralıkta iki Runge-Kutta 4 adımı atar. Doğruluk zaman adımlarının büyüklüğüne bağlıdır; aşağıdaki tabloya bakın.
 - A path has one point for each time step. It ends at the last step inside the mesh, or when the velocity becomes zero. A seed outside the mesh gives no path; equal seeds give one. / Yörüngede her zaman adımı için bir nokta vardır. Yörünge ağ içindeki son adımda veya hız sıfır olunca biter. Ağ dışındaki tohum yörünge vermez; eşit tohumlar tek yörünge verir.
-- ForVtk corrects two VTK 9.6 results: wrong cell points when one path has a single point and another has more, and mixed paths with threads. The filter therefore runs in one thread. This is a setting of the filter object; other filters and the thread settings of VTK do not change. / ForVtk iki VTK 9.6 sonucunu düzeltir: bir yörünge tek, diğeri çok noktalı olduğunda yanlış hücre noktaları ve iş parçacıklarıyla karışan yörüngeler. Bu nedenle filtre tek iş parçacığında çalışır. Bu, filtre nesnesinin ayarıdır; diğer filtreler ve VTK iş parçacığı ayarları değişmez.
-- Not available: moving meshes, changing topology, streaklines, tracking while the solver runs with only two steps in memory. / Henüz yok: hareketli ağ, değişen topoloji, iz çizgileri, çözücü çalışırken bellekte yalnız iki adımla izleme.
+- ForVtk corrects two VTK 9.6 results of `vtkParticlePathFilter`: wrong cell points when one path has a single point and another has more, and mixed paths with threads. The filter therefore tracks the particles in one thread. This is a setting of the filter object; other filters and the thread settings of VTK do not change. Using the same source or filter from several threads at the same time is not tested. / ForVtk, `vtkParticlePathFilter` için iki VTK 9.6 sonucunu düzeltir: bir yörünge tek, diğeri çok noktalı olduğunda yanlış hücre noktaları ve iş parçacıklarıyla karışan yörüngeler. Bu nedenle filtre parçacıkları tek iş parçacığında izler. Bu, filtre nesnesinin ayarıdır; diğer filtreler ve VTK iş parçacığı ayarları değişmez. Aynı kaynağın veya filtrenin birden çok iş parçacığından aynı anda kullanılması sınanmadı.
+- Not available: moving meshes, changing topology, tracking while the solver runs with only two steps in memory. / Henüz yok: hareketli ağ, değişen topoloji, çözücü çalışırken bellekte yalnız iki adımla izleme.
 
 | Measured distance from the exact end point / Kesin uç noktaya ölçülen uzaklık | Time steps / Zaman adımı | Error / Hata |
 |---|---|---|
@@ -157,6 +157,40 @@ Son çağrıdakinden daha erken bir zaman istenebilir. Filtre bu durumda **ileri
 Half the time step gives about a quarter of the interpolation error. A velocity that is linear in time has no interpolation error, also with unequal time steps. Compare two step sizes to check your own data.
 
 Zaman adımı yarıya inince ara değerleme hatası yaklaşık dörtte bire iner. Zamanda doğrusal değişen hızda, eşit olmayan adımlarda da ara değerleme hatası oluşmaz. Kendi verinizi iki farklı adım büyüklüğüyle karşılaştırarak denetleyin.
+
+### Streaklines and particles / İz çizgileri ve parçacıklar
+
+`vtkStreaklineFilter` and `vtkParticleTracer` use the same source, seeds and time rules as `vtkParticlePathFilter`. Only the result is different:
+
+`vtkStreaklineFilter` ve `vtkParticleTracer`; kaynak, tohumlar ve zaman kuralları bakımından `vtkParticlePathFilter` ile aynıdır. Yalnız sonuç farklıdır:
+
+| Class / Sınıf | Result at the given time / Verilen zamandaki sonuç |
+|---|---|
+| `vtkStreamTracer` | Streamline: a line along the velocity of one instant. / Akım çizgisi: tek bir andaki hız boyunca çizgi. |
+| `vtkParticlePathFilter` | Pathline: where one particle was in each time step. / Yörünge çizgisi: bir parçacığın her zaman adımındaki yeri. |
+| `vtkStreaklineFilter` | Streakline: where all particles released from one seed are now, like dye in water. / İz çizgisi: bir tohumdan bırakılan tüm parçacıkların şimdiki yeri; suya bırakılan boya gibi. |
+| `vtkParticleTracer` | The particles as points, without cells. / Nokta olarak parçacıklar, hücre yok. |
+
+```fortran
+call streak%New()
+call streak%ForVtkSetInputSource(source)
+call streak%SetInputData(1_ip, seeds)
+call streak%UpdateTimeStep(time)
+call streak%GetOutput(lines)
+```
+
+- **Streaklines:** each seed releases a particle in every time step. A line goes from the oldest particle to the seed. Particles that left the mesh are not in the line, and the line joins their neighbours. / **İz çizgileri:** her tohum her zaman adımında bir parçacık bırakır. Çizgi en eski parçacıktan tohuma gider. Ağdan çıkan parçacıklar çizgide yoktur; çizgi komşularını birleştirir.
+- **Lines, difference from VTK:** `vtkStreaklineFilter` of VTK 9.6.2 joins particles of the same age from different seeds. It also uses the age as an array index, so its lines are wrong when the time steps are not 1 apart, and it can read or write outside the array and stop the program. ForVtk takes the particles from VTK and joins those of one seed, in the order of their release. The positions are those of VTK; the lines and the order of the points are different. / **Çizgiler, VTK'dan farkı:** VTK 9.6.2 `vtkStreaklineFilter` sınıfı farklı tohumların aynı yaştaki parçacıklarını birleştirir. Ayrıca yaşı dizi indeksi olarak kullanır; bu nedenle zaman adımlarının aralığı 1 değilse çizgiler yanlıştır, dizi dışına erişip programı durdurabilir. ForVtk parçacıkları VTK'dan alır ve aynı tohumun parçacıklarını bırakılma sırasıyla birleştirir. Konumlar VTK'nınkidir; çizgiler ve nokta sırası farklıdır.
+- **Particles:** `SetForceReinjectionEveryNSteps(n)` of `vtkParticleTracer` releases new particles in every n-th time step. With 0, the default, only the first step has them. Add vertices with `ForVtkInsertNextVertex` to draw the points. / **Parçacıklar:** `vtkParticleTracer` sınıfının `SetForceReinjectionEveryNSteps(n)` metodu her n. zaman adımında yeni parçacık bırakır. Varsayılan 0 değerinde yalnız ilk adımda bırakılır. Noktaları çizmek için `ForVtkInsertNextVertex` ile köşe hücresi ekleyin.
+- **Threads:** these two filters can use the threads of VTK from 100 particles, so the order of the particles in `vtkParticleTracer` can change. Find a particle with `InjectedPointId` (seed) and `InjectionStepId` (time step of its release). / **İş parçacıkları:** bu iki filtre 100 parçacıktan itibaren VTK iş parçacıklarını kullanabilir; bu nedenle `vtkParticleTracer` çıktısında parçacık sırası değişebilir. Parçacığı `InjectedPointId` (tohum) ve `InjectionStepId` (bırakıldığı zaman adımı) ile bulun.
+- **Rotation arrays, difference from VTK:** for a fixed mesh VTK 9.6.2 has a static mode (`MeshOverTime`). In this mode it computes `Vorticity`, `AngularVelocity` and `Rotation` with the velocity of the previous time step. ForVtk uses the same-topology mode for all three filters, which takes the current time step. The arrays therefore differ from those of a VTK program in static mode; the positions do not. / **Dönme dizileri, VTK'dan farkı:** VTK 9.6.2, sabit ağ için statik bir kip (`MeshOverTime`) sunar. Bu kipte `Vorticity`, `AngularVelocity` ve `Rotation` önceki zaman adımının hızıyla hesaplanır. ForVtk üç filtrede de geçerli zaman adımını kullanan aynı topoloji kipini seçer. Bu nedenle diziler statik kipteki bir VTK programından farklıdır; konumlar aynıdır.
+- **Only x in `Vorticity`:** this comes from VTK 9.6.2, not from ForVtk. VTK computes the three components but does not set the number of components of the output array, so the array keeps only x. ForVtk does not change it. `AngularVelocity` uses the full vector. Use `vtkGradientFilter` for the full vorticity. / **`Vorticity` içinde yalnız x:** bu, ForVtk'dan değil VTK 9.6.2'den kaynaklanır. VTK üç bileşeni hesaplar, ancak çıktı dizisinin bileşen sayısını ayarlamadığı için dizide yalnız x kalır. ForVtk bunu değiştirmez. `AngularVelocity` tam vektörü kullanır. Tam girdaplılık için `vtkGradientFilter` kullanın.
+
+[example_unsteady_flow.f90](../examples/example_unsteady_flow.f90) writes pathlines, streaklines and particles of one unsteady flow from time steps in memory. / Bellekteki zaman adımlarından aynı akışın yörünge çizgilerini, iz çizgilerini ve parçacıklarını yazar.
+
+```powershell
+example_unsteady_flow flow
+```
 
 ## Tubes and tracer output / Tüpler ve izleyici çıktısı
 

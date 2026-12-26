@@ -28,8 +28,8 @@ public:
     static ForVtkTemporalSource* New();
     vtkTypeMacro(ForVtkTemporalSource, vtkUnstructuredGridAlgorithm);
 
-    // Copies points and cells. Consumers keep search structures for the mesh,
-    // so it cannot be replaced.
+    // Copies points and cells. Consumers keep time steps with this mesh, so it
+    // cannot be replaced.
     bool SetMesh(vtkUnstructuredGrid* grid) {
         if (!grid || this->Mesh || grid->GetNumberOfPoints() < 1 || grid->GetNumberOfCells() < 1) return false;
         vtkNew<vtkUnstructuredGrid> structure;
@@ -105,9 +105,9 @@ protected:
         }
         auto* grid = vtkUnstructuredGrid::GetData(info);
         grid->CopyStructure(this->Mesh); // shares points and cells
-        // A filter for a static mesh keeps the locator of the first step for all
-        // steps, but vtkStaticCellLocator does not keep the grid it was built
-        // for. This locator refers to the mesh of the source, not to a step.
+        // All steps use one locator. vtkStaticCellLocator does not keep the grid
+        // it was built for, and a filter can keep the locator longer than a step,
+        // so this one refers to the mesh of the source.
         grid->SetCellLocator(this->Locator);
         grid->GetPointData()->SetVectors(this->Fields[step]);
         grid->GetInformation()->Set(vtkDataObject::DATA_TIME_STEP(), this->Times[step]);

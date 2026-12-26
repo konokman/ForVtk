@@ -1,4 +1,5 @@
-! Pathlines through velocity fields in memory on a fixed mesh, against exact results.
+! Pathlines, streaklines and particles from velocity fields in memory on a fixed
+! mesh, against exact results.
 program test_particle_paths
     use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf
     use ForVtkTemporalSource_m, only: ForVtkTemporalSource
@@ -6,9 +7,12 @@ program test_particle_paths
     use vtkCellType_m, only: VTK_HEXAHEDRON, VTK_VERTEX
     use vtkDataArray_m, only: vtkDataArray
     use vtkParticlePathFilter_m, only: vtkParticlePathFilter
+    use vtkParticleTracerBase_m, only: vtkParticleTracerBase
+    use vtkParticleTracer_m, only: vtkParticleTracer
     use vtkPointData_m, only: vtkPointData
     use vtkPoints_m, only: vtkPoints
     use vtkPolyData_m, only: vtkPolyData
+    use vtkStreaklineFilter_m, only: vtkStreaklineFilter
     use vtkUnstructuredGrid_m, only: vtkUnstructuredGrid
     implicit none
     real(rp), parameter :: tolerance = 1.e-5_rp
@@ -34,6 +38,11 @@ program test_particle_paths
         call check_exit()
         call check_stop()
         call check_many()
+    case ('streaklines')
+        call check_streaklines()
+        call check_streak_exit()
+    case ('particles')
+        call check_particles()
     case default
         error stop 'mode'
     end select
@@ -118,19 +127,18 @@ contains
     end subroutine
 
     subroutine connect(path, source, xyz)
-        type(vtkParticlePathFilter), intent(inout) :: path
+        class(vtkParticleTracerBase), intent(inout) :: path
         type(ForVtkTemporalSource), intent(in) :: source
         real(rp), intent(in) :: xyz(:,:)
         type(vtkPolyData) :: seeds
         call make_seeds(seeds,xyz)
-        call path%New()
         call path%ForVtkSetInputSource(source)
         call path%SetInputData(1_ip,seeds)
         call seeds%Delete()
     end subroutine
 
     subroutine get_line(path, cell, xyz, age)
-        type(vtkParticlePathFilter), intent(in) :: path
+        class(vtkParticleTracerBase), intent(in) :: path
         integer(id), intent(in) :: cell
         real(rp), allocatable, intent(out) :: xyz(:,:), age(:)
         type(vtkPolyData) :: lines
@@ -189,6 +197,7 @@ contains
         type(ForVtkTemporalSource) :: source
         type(vtkParticlePathFilter) :: path
         call make_parabola(source,times)
+        call path%New()
         call connect(path,source,start)
         call path%UpdateTimeStep(times(size(times)))
         call expect_parabola(path,times,start)
@@ -224,6 +233,7 @@ contains
             end if
             call source%AddTimeStep(t,velocity)
         end do
+        call path%New()
         call connect(path,source,reshape([1._rp,0._rp,0.5_rp],[3,1]))
         call path%UpdateTimeStep(last)
         call get_line(path,0_id,xyz,age)
@@ -262,6 +272,7 @@ contains
         logical :: ok
 
         call make_parabola(source,uneven)
+        call path%New()
         call connect(path,source,start)
         call path%UpdateTimeStep(1.1_rp)
         call expect_parabola(path,uneven(1:3),start)
@@ -363,10 +374,12 @@ contains
 
         ! The source can also be deleted last.
         call make_parabola(source,even)
+        call path%New()
         call connect(path,source,start)
         call path%UpdateTimeStep(2._rp)
         call path%Delete()
         if (source%GetNumberOfTimeSteps() /= 5_id) error stop 'source after the filter'
+        call path%New()
         call connect(path,source,start)
         call path%UpdateTimeStep(2._rp)
         call expect_parabola(path,even,start)
@@ -380,7 +393,9 @@ contains
         type(ForVtkTemporalSource) :: source
         type(vtkParticlePathFilter) :: first, second
         call make_parabola(source,uneven)
+        call first%New()
         call connect(first,source,start)
+        call second%New()
         call connect(second,source,start(:,2:2))
         call first%UpdateTimeStep(1.1_rp)
         call second%UpdateTimeStep(2.5_rp)
@@ -474,6 +489,7 @@ contains
             4.75_rp,2._rp,0.5_rp, 9._rp,9._rp,9._rp],[3,4])
 
         call make_parabola(source,even)
+        call path%New()
         call connect(path,source,seeds)
         call path%UpdateTimeStep(2._rp)
         call path%GetOutput(lines)
@@ -511,6 +527,7 @@ contains
             velocity(1,:) = merge(1._rp,0._rp,k < 2)
             call source%AddTimeStep(real(k,rp),velocity)
         end do
+        call path%New()
         call connect(path,source,start(:,[1,1]))
         call path%UpdateTimeStep(3._rp)
         call path%GetOutput(lines)
@@ -523,20 +540,214 @@ contains
         call source%Delete()
     end subroutine
 
-    ! VTK can use threads from 100 particles. One test runs with a threaded backend.
-    subroutine check_many()
-        type(ForVtkTemporalSource) :: source
-        type(vtkParticlePathFilter) :: path
-        real(rp) :: seeds(3,400)
+    subroutine many_seeds(seeds)
+        real(rp), intent(out) :: seeds(3,400)
         integer :: i
         do i = 1, 400
             seeds(:,i) = [0.1_rp+0.15_rp*real(mod(i-1,20),rp),0.1_rp+0.15_rp*real((i-1)/20,rp),0.5_rp]
         end do
+    end subroutine
+
+    ! VTK can use threads from 100 particles. Some tests run with a threaded backend.
+    subroutine check_many()
+        type(ForVtkTemporalSource) :: source
+        type(vtkParticlePathFilter) :: path
+        real(rp) :: seeds(3,400)
+        call many_seeds(seeds)
         call make_parabola(source,even)
+        call path%New()
         call connect(path,source,seeds)
         call path%UpdateTimeStep(2._rp)
         call expect_parabola(path,even,seeds)
         call path%Delete()
+        call source%Delete()
+    end subroutine
+
+    ! The particle that starts at time s is at T-s, (T^2-s^2)/2 from its seed.
+    subroutine expect_streaks(streak, times, seeds)
+        type(vtkStreaklineFilter), intent(in) :: streak
+        real(rp), intent(in) :: times(:), seeds(:,:)
+        type(vtkPolyData) :: lines
+        real(rp), allocatable :: xyz(:,:), age(:)
+        real(rp) :: exact(3), error, last
+        integer :: i, k
+
+        call streak%GetOutput(lines)
+        if (lines%GetNumberOfCells() /= size(seeds,2,kind=id)) error stop 'number of streaklines'
+        if (lines%GetNumberOfPoints() /= size(seeds,2,kind=id)*size(times,kind=id)) error stop 'number of streak points'
+        call lines%Delete()
+        last = times(size(times))
+        error = 0._rp
+        do i = 1, size(seeds,2)
+            call get_line(streak,int(i-1,id),xyz,age)
+            if (size(age) /= size(times)) error stop 'streakline length'
+            do k = 1, size(times)
+                exact = seeds(:,i)+[last-times(k),0.5_rp*(last**2-times(k)**2),0._rp]
+                error = max(error,norm2(xyz(:,k)-exact)/norm2(exact))
+                if (abs(age(k)-(last-times(k))) > tolerance) error stop 'age in a streakline'
+            end do
+        end do
+        print *, 'streaklines: largest relative error', error
+        if (error > tolerance) error stop 'streaklines'
+    end subroutine
+
+    subroutine check_streaklines()
+        ! The distance of these steps is larger than 1.
+        real(rp), parameter :: wide(3) = [0._rp,1.5_rp,3._rp]
+        type(ForVtkTemporalSource) :: source
+        type(vtkStreaklineFilter) :: streak
+        type(vtkPolyData) :: lines
+        real(rp) :: seeds(3,400)
+
+        call make_parabola(source,wide)
+        call streak%New()
+        call connect(streak,source,start)
+        call streak%UpdateTimeStep(3._rp)
+        call expect_streaks(streak,wide,start)
+        call source%Delete()
+        call streak%Delete()
+
+        call make_parabola(source,uneven)
+        call streak%New()
+        call connect(streak,source,start)
+        call streak%UpdateTimeStep(1.1_rp)
+        call expect_streaks(streak,uneven(1:3),start)
+        call streak%UpdateTimeStep(100._rp)
+        call expect_streaks(streak,uneven,start)
+        ! An earlier time, also before the first step
+        call streak%UpdateTimeStep(1.9_rp)
+        call expect_streaks(streak,uneven(1:4),start)
+        call streak%UpdateTimeStep(-1._rp)
+        call expect_streaks(streak,uneven(1:1),start)
+        call streak%GetOutput(lines)
+        if (lines%GetCellType(0_id) /= VTK_VERTEX) error stop 'first streak point'
+        call lines%Delete()
+        ! The filter keeps the source.
+        call source%Delete()
+        call streak%UpdateTimeStep(2.5_rp)
+        call expect_streaks(streak,uneven,start)
+        call streak%Delete()
+
+        call many_seeds(seeds)
+        call make_parabola(source,even)
+        call streak%New()
+        call connect(streak,source,seeds)
+        call streak%UpdateTimeStep(2._rp)
+        call expect_streaks(streak,even,seeds)
+        call streak%Delete()
+        call source%Delete()
+    end subroutine
+
+    ! Particles of the first seed leave before the next step. The third seed
+    ! keeps two particles.
+    subroutine check_streak_exit()
+        type(ForVtkTemporalSource) :: source
+        type(vtkStreaklineFilter) :: streak
+        type(vtkPolyData) :: lines
+        real(rp), allocatable :: xyz(:,:), age(:)
+        real(rp), parameter :: seeds(3,4) = reshape([5.9_rp,1._rp,0.5_rp, 0.5_rp,0.5_rp,0.5_rp, &
+            5.25_rp,2._rp,0.5_rp, 9._rp,9._rp,9._rp],[3,4])
+
+        call make_parabola(source,even)
+        call streak%New()
+        call connect(streak,source,seeds)
+        call streak%UpdateTimeStep(2._rp)
+        call streak%GetOutput(lines)
+        if (lines%GetNumberOfCells() /= 3_id .or. lines%GetNumberOfPoints() /= 8_id) error stop 'streaklines after an exit'
+        if (lines%GetCellType(0_id) /= VTK_VERTEX) error stop 'streak vertex'
+        call lines%Delete()
+        call get_line(streak,0_id,xyz,age)
+        if (size(age) /= 1 .or. any(abs(xyz(:,1)-seeds(:,1)) > tolerance)) error stop 'particle at the seed'
+        call get_line(streak,1_id,xyz,age)
+        if (size(age) /= 5) error stop 'full streakline'
+        if (any(abs(xyz(:,1)-[2.5_rp,2.5_rp,0.5_rp]) > tolerance)) error stop 'oldest particle'
+        if (any(abs(xyz(:,5)-seeds(:,2)) > tolerance)) error stop 'newest particle'
+        call get_line(streak,2_id,xyz,age)
+        if (size(age) /= 2) error stop 'shorter streakline'
+        if (any(abs(xyz(:,1)-[5.75_rp,2.875_rp,0.5_rp]) > tolerance)) error stop 'last particle inside'
+        call streak%Delete()
+        call source%Delete()
+    end subroutine
+
+    ! All particles at time times(size(times)), released in the steps 0, every, ...
+    subroutine expect_particles(tracer, times, seeds, every)
+        type(vtkParticleTracer), intent(in) :: tracer
+        real(rp), intent(in) :: times(:), seeds(:,:)
+        integer, intent(in) :: every
+        type(vtkPolyData) :: output
+        type(vtkPoints) :: points
+        type(vtkPointData) :: fields
+        type(vtkDataArray) :: seed, step, age
+        logical, allocatable :: found(:,:)
+        real(rp) :: xyz(3), exact(3), last
+        integer :: i, k, releases
+        integer(id) :: p
+        logical :: ok
+
+        releases = 1
+        if (every > 0) releases = (size(times)-1)/every+1
+        last = times(size(times))
+        call tracer%GetOutput(output)
+        if (output%GetNumberOfPoints() /= size(seeds,2,kind=id)*int(releases,id)) error stop 'number of particles'
+        if (output%GetNumberOfCells() /= 0_id) error stop 'cells of the particles'
+        call output%GetPoints(points)
+        call output%GetPointData(fields)
+        call fields%GetArray('InjectedPointId',seed)
+        call fields%GetArray('InjectionStepId',step)
+        call fields%GetArray('ParticleAge',age)
+        allocate(found(size(seeds,2),size(times)),source=.false.)
+        do p = 0_id, output%GetNumberOfPoints()-1_id
+            i = nint(seed%GetComponent(p,0_ip))+1
+            k = nint(step%GetComponent(p,0_ip))+1
+            if (found(i,k)) error stop 'repeated particle'
+            found(i,k) = .true.
+            if (k > 1 .and. mod(k-1,max(every,1)) /= 0) error stop 'release step'
+            call points%GetPoint(p,xyz,ok)
+            exact = seeds(:,i)+[last-times(k),0.5_rp*(last**2-times(k)**2),0._rp]
+            if (.not. ok .or. norm2(xyz-exact) > tolerance*norm2(exact)) error stop 'particle position'
+            if (abs(age%GetComponent(p,0_ip)-(last-times(k))) > tolerance) error stop 'age of a particle'
+        end do
+        call age%Delete()
+        call step%Delete()
+        call seed%Delete()
+        call fields%Delete()
+        call points%Delete()
+        call output%Delete()
+    end subroutine
+
+    subroutine check_particles()
+        type(ForVtkTemporalSource) :: source
+        type(vtkParticleTracer) :: tracer
+        real(rp) :: seeds(3,400)
+
+        call make_parabola(source,uneven)
+        call tracer%New()
+        if (tracer%GetForceReinjectionEveryNSteps() /= 0_ip) error stop 'default release'
+        call connect(tracer,source,start)
+        call tracer%UpdateTimeStep(2.5_rp)
+        call expect_particles(tracer,uneven,start,0)
+        call tracer%UpdateTimeStep(0.7_rp)
+        call expect_particles(tracer,uneven(1:2),start,0)
+        call tracer%SetForceReinjectionEveryNSteps(2_ip)
+        if (tracer%GetForceReinjectionEveryNSteps() /= 2_ip) error stop 'release'
+        call tracer%UpdateTimeStep(2.5_rp)
+        call expect_particles(tracer,uneven,start,2)
+        call tracer%SetForceReinjectionEveryNSteps(0_ip)
+        call tracer%UpdateTimeStep(2.5_rp)
+        call expect_particles(tracer,uneven,start,0)
+        call source%Delete()
+        call tracer%UpdateTimeStep(2._rp)
+        call expect_particles(tracer,uneven(1:5),start,0)
+        call tracer%Delete()
+
+        call many_seeds(seeds)
+        call make_parabola(source,even)
+        call tracer%New()
+        call connect(tracer,source,seeds)
+        call tracer%SetForceReinjectionEveryNSteps(1_ip)
+        call tracer%UpdateTimeStep(2._rp)
+        call expect_particles(tracer,even,seeds,1)
+        call tracer%Delete()
         call source%Delete()
     end subroutine
 end program

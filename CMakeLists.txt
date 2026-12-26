@@ -104,7 +104,10 @@ add_library(forvtk SHARED
   src/vtkVortexCore_bridge.cpp
   src/vtkVectorFieldTopology_bridge.cpp
   src/ForVtkTemporalSource_bridge.cpp
+  src/vtkParticleTracerBase_bridge.cpp
   src/vtkParticlePathFilter_bridge.cpp
+  src/vtkStreaklineFilter_bridge.cpp
+  src/vtkParticleTracer_bridge.cpp
   src/vtkTubeFilter_bridge.cpp
   src/vtkWarpVector_bridge.cpp
   src/vtkCellDataToPointData_bridge.cpp
@@ -166,7 +169,10 @@ add_library(forvtk_fortran STATIC
   src/vtkVortexCore_m.f90
   src/vtkVectorFieldTopology_m.f90
   src/ForVtkTemporalSource_m.f90
+  src/vtkParticleTracerBase_m.f90
   src/vtkParticlePathFilter_m.f90
+  src/vtkStreaklineFilter_m.f90
+  src/vtkParticleTracer_m.f90
   src/vtkTubeFilter_m.f90
   src/vtkWarpVector_m.f90
   src/vtk_parallel_writer_abi_m.f90
@@ -314,6 +320,12 @@ if(FORVTK_BUILD_TUTORIALS)
   add_executable(example_streamlines examples/example_streamlines.f90)
   target_link_libraries(example_streamlines PRIVATE ForVtk::fortran)
   set_target_properties(example_streamlines PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  add_executable(example_unsteady_flow examples/example_unsteady_flow.f90)
+  target_link_libraries(example_unsteady_flow PRIVATE ForVtk::fortran)
+  set_target_properties(example_unsteady_flow PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  if(BUILD_TESTING)
+    add_test(NAME example_unsteady_flow COMMAND example_unsteady_flow unsteady_flow)
+  endif()
   add_executable(example_stream_surface examples/example_stream_surface.f90)
   target_link_libraries(example_stream_surface PRIVATE ForVtk::fortran)
   set_target_properties(example_stream_surface PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
@@ -624,15 +636,17 @@ if(FORVTK_BUILD_XML_REGRESSION)
   endforeach()
   add_executable(test_particle_paths "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_particle_paths.f90")
   target_link_libraries(test_particle_paths PRIVATE ForVtk::fortran)
-  foreach(mode IN ITEMS analytic requests ownership limits)
+  foreach(mode IN ITEMS analytic requests ownership limits streaklines particles)
     add_test(NAME particle_paths_${mode} COMMAND test_particle_paths "${mode}")
     set_property(TEST particle_paths_${mode} PROPERTY ENVIRONMENT_MODIFICATION
       "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
   endforeach()
-  add_test(NAME particle_paths_threads COMMAND test_particle_paths limits)
-  set_property(TEST particle_paths_threads PROPERTY ENVIRONMENT "VTK_SMP_BACKEND_IN_USE=STDThread" "VTK_SMP_MAX_THREADS=4")
-  set_property(TEST particle_paths_threads PROPERTY ENVIRONMENT_MODIFICATION
-    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+  foreach(mode IN ITEMS limits streaklines particles)
+    add_test(NAME particle_threads_${mode} COMMAND test_particle_paths "${mode}")
+    set_property(TEST particle_threads_${mode} PROPERTY ENVIRONMENT "VTK_SMP_BACKEND_IN_USE=STDThread" "VTK_SMP_MAX_THREADS=4")
+    set_property(TEST particle_threads_${mode} PROPERTY ENVIRONMENT_MODIFICATION
+      "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+  endforeach()
   add_executable(test_polydata_lines "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_polydata_lines.f90")
   target_link_libraries(test_polydata_lines PRIVATE ForVtk::fortran)
   add_test(NAME polydata_lines COMMAND test_polydata_lines polydata_lines.vtp)
@@ -708,6 +722,13 @@ if(FORVTK_BUILD_XML_REGRESSION)
   target_compile_features(test_actor_mapper_identity PRIVATE cxx_std_17)
   set_target_properties(test_actor_mapper_identity PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
   add_test(NAME test_actor_mapper_identity COMMAND test_actor_mapper_identity)
+  add_executable(test_particle_native tests/test_particle_native.cpp)
+  target_link_libraries(test_particle_native PRIVATE ForVtk::bridge VTK::FiltersFlowPaths)
+  target_compile_features(test_particle_native PRIVATE cxx_std_17)
+  set_target_properties(test_particle_native PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  add_test(NAME particle_native COMMAND test_particle_native)
+  add_test(NAME particle_native_threads COMMAND test_particle_native threads)
+  set_property(TEST particle_native_threads PROPERTY ENVIRONMENT "VTK_SMP_BACKEND_IN_USE=STDThread" "VTK_SMP_MAX_THREADS=4")
   add_executable(test_pvd_precision tests/test_pvd_precision.f90)
   target_link_libraries(test_pvd_precision PRIVATE forvtk_pvd_collection)
   set_target_properties(test_pvd_precision PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")

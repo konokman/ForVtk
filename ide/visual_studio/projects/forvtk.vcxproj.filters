@@ -83,7 +83,10 @@
     <ClCompile Include="..\..\..\src\vtkVortexCore_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkVectorFieldTopology_bridge.cpp" />
     <ClCompile Include="..\..\..\src\ForVtkTemporalSource_bridge.cpp" />
+    <ClCompile Include="..\..\..\src\vtkParticleTracerBase_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkParticlePathFilter_bridge.cpp" />
+    <ClCompile Include="..\..\..\src\vtkStreaklineFilter_bridge.cpp" />
+    <ClCompile Include="..\..\..\src\vtkParticleTracer_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkTubeFilter_bridge.cpp" />
     <ClCompile Include="..\..\..\src\ForVtkLegacyDemoCompatibility_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkIntegrateAttributes_bridge.cpp" />

@@ -108,7 +108,10 @@
       <File RelativePath="..\..\..\src\vtkVortexCore_m.f90" />
       <File RelativePath="..\..\..\src\vtkVectorFieldTopology_m.f90" />
       <File RelativePath="..\..\..\src\ForVtkTemporalSource_m.f90" />
+      <File RelativePath="..\..\..\src\vtkParticleTracerBase_m.f90" />
       <File RelativePath="..\..\..\src\vtkParticlePathFilter_m.f90" />
+      <File RelativePath="..\..\..\src\vtkStreaklineFilter_m.f90" />
+      <File RelativePath="..\..\..\src\vtkParticleTracer_m.f90" />
       <File RelativePath="..\..\..\src\vtkTubeFilter_m.f90" />
       <File RelativePath="..\..\..\src\vtkPointPicker_m.f90" />
       <File RelativePath="..\..\..\src\vtkCellPicker_m.f90" />

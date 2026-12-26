@@ -17,7 +17,10 @@ Mevcut type-bound bildirim envanterinden çıkarılan kullanıcıya yönelik isi
 | `vtkParallelVectors` | `vtkParallelVectors_m.f90` | `New`, `SetInputData`, `SetFirstVectorFieldName`, `SetSecondVectorFieldName`, `Update`, `GetOutput` |
 | `vtkVortexCore` | `vtkVortexCore_m.f90` | `New`, `SetInputData`, `SetInputArrayToProcess`, `Update`, `GetOutput` |
 | `ForVtkTemporalSource` (ForVtk helper, not a VTK class / ForVtk yardımcısı, VTK sınıfı değil) | `ForVtkTemporalSource_m.f90` | `New`, `SetMesh`, `AddTimeStep`, `GetNumberOfTimeSteps` |
-| `vtkParticlePathFilter` | `vtkParticlePathFilter_m.f90` | `New`, `ForVtkSetInputSource`, `SetInputData`, `UpdateTimeStep`, `GetOutput` |
+| `vtkParticleTracerBase` (abstract / soyut) | `vtkParticleTracerBase_m.f90` | `ForVtkSetInputSource`, `SetInputData`, `UpdateTimeStep`, `GetOutput` |
+| `vtkParticlePathFilter` | `vtkParticlePathFilter_m.f90` | `New`; inherits / kalıtım: `vtkParticleTracerBase` |
+| `vtkStreaklineFilter` | `vtkStreaklineFilter_m.f90` | `New`; inherits / kalıtım: `vtkParticleTracerBase` |
+| `vtkParticleTracer` | `vtkParticleTracer_m.f90` | `New`, `SetForceReinjectionEveryNSteps`, `GetForceReinjectionEveryNSteps`; inherits / kalıtım: `vtkParticleTracerBase` |
 | `vtkVectorFieldTopology` | `vtkVectorFieldTopology_m.f90` | `New`, `SetInputData`, `SetInputArrayToProcess`, `SetMaxNumSteps`, `SetIntegrationStepSize`, `SetSeparatrixDistance`, `SetComputeSurfaces`, `Update`, `GetOutput` |
 | `vtkTubeFilter` | `vtkTubeFilter_m.f90` | `New`, `SetInputData`, `SetInputArrayToProcess`, `Update`, `GetOutput`, `SetRadius`, `GetRadius`, `SetNumberOfSides`, `GetNumberOfSides`, `SetRadiusFactor`, `GetRadiusFactor`, `SetVaryRadiusToVaryRadiusOff`, `SetVaryRadiusToVaryRadiusByScalar`, `SetVaryRadiusToVaryRadiusByAbsoluteScalar`, `GetVaryRadius`, `CappingOn`, `CappingOff`, `GetCapping` |
 | `vtkMassProperties` | `vtkMassProperties_m.f90` | `New`, `SetInputData`, `Update`, `GetSurfaceArea`, `GetVolume`, `GetVolumeProjected`, `GetVolumeX`, `GetVolumeY`, `GetVolumeZ`, `GetMinCellArea`, `GetMaxCellArea` |
