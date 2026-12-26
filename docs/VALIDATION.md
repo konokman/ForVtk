@@ -23,19 +23,26 @@ ctest --test-dir check-source -C Release --output-on-failure --no-tests=error
 
 Windows Server 2025 x64, MSVC 19.44 (Visual Studio 2022), VTK 9.6.2, Release. Each compiler uses its own build and install directories. / Her derleyici ayrı derleme ve kurulum dizini kullanır.
 
-`PENDING`: not yet run on the source archive of the release candidate. / Yayın adayının kaynak arşivinde henüz çalıştırılmadı.
+The tests ran on files extracted from the Git archive of the release candidate. Later changes are in documents only. / Testler, yayın adayının Git arşivinden çıkarılan dosyalarla koştu. Sonraki değişiklikler yalnız belgelerdedir.
+
+### Verified / Doğrulanan
 
 | Check / Denetim | Intel ifx 2026.0.0 | GNU Fortran 16.2.0 |
 |---|---|---|
-| Standalone CTest (Ninja) | PENDING | PENDING |
-| Installed SDK consumer / Kurulu SDK tüketicisi | PENDING | PENDING |
-| SOURCE consumer / SOURCE tüketicisi | PENDING | PENDING |
-| SDK modules and DLL exports / SDK modülleri ve DLL exportları | PENDING | PENDING |
-| Other compiler's SDK rejected / Diğer derleyicinin SDK'sı reddedildi | PENDING | PENDING |
-| `example_streamlines`, `example_stream_surface`, `example_vortex_core` | PENDING | PENDING |
-| v0.1.10-beta programs with the new DLL only / Yalnız yeni DLL ile v0.1.10-beta programları | PENDING | PENDING |
+| Standalone CTest (Ninja) | 187/187 | 187/187 |
+| Installed SDK consumer / Kurulu SDK tüketicisi | 63/63 | 63/63 |
+| SOURCE consumer / SOURCE tüketicisi | 62/62 | 62/62 |
+| SDK Fortran modules / modülleri | 137 | 137 |
+| DLL exports: total / required (toplam / zorunlu) | 1335 / 1315 | 1335 / 1315 |
+| Other compiler's SDK rejected / Diğer derleyicinin SDK'sı reddedildi | PASS | PASS |
+| `example_streamlines`, `example_stream_surface`, `example_vortex_core` | PASS | PASS |
+| v0.1.10-beta programs with the new DLL only / Yalnız yeni DLL ile v0.1.10-beta programları | 39/39 tests / test | 39/39 tests / test |
 | Native projects without CMake / CMake'siz native projeler | `ForVtk.sln`, 9/9 | Code::Blocks scripts / betikleri, 9/9 |
 | Six XML tutorials, `nogui` / Altı XML öğreticisi | 6/6 | 6/6 |
+
+The tests that create a render window ran with a software OpenGL library, which is not part of the source package or SDK: 6 in the standalone count and 7 in each consumer count. The output geometry of the three flow examples was compared with the exact solution; they are not CTest entries. The v0.1.10-beta check used 27 programs per compiler, built with the v0.1.10-beta SDK; only the ForVtk DLL was replaced. Rebuild your code for the new SDK as the [ABI policy](ABI_POLICY.md) requires.
+
+Çizim penceresi açan testler yazılımsal OpenGL kitaplığıyla koştu; bu kitaplık kaynak pakette veya SDK'da yer almaz. Bunlar standalone sayısında 6, her tüketici sayısında 7 testtir. Üç akış örneğinin çıktı geometrisi kesin çözümle karşılaştırıldı; bunlar CTest kaydı değildir. v0.1.10-beta denetimi, derleyici başına v0.1.10-beta SDK'sıyla derlenmiş 27 program kullandı; yalnız ForVtk DLL'i değiştirildi. Yeni SDK için kodunuzu [ABI politikasının](ABI_POLICY.md) istediği gibi yeniden derleyin.
 
 The native projects were built from the commit before the release preparation. The preparation did not change `src`, `ide` or the tutorials. The native Visual Studio solution is built with `devenv /Build`; this does not cover the CMake Visual Studio generator. The Code::Blocks route is checked through its PowerShell build scripts, not inside the IDE.
 
