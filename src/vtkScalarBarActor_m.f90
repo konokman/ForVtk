@@ -13,6 +13,9 @@ module vtkScalarBarActor_m
     contains
         procedure :: New => bar_new
         procedure :: SetLookupTable => bar_lut
+        ! The table of the bar itself, not a copy. The result is empty without a
+        ! table and for a VTK color class other than vtkLookupTable.
+        procedure :: GetLookupTable => get_lookup_table
         procedure :: SetTitle => bar_title
         procedure :: SetNumberOfLabels => bar_labels
         procedure :: SetCustomLabels => set_custom
@@ -58,6 +61,11 @@ module vtkScalarBarActor_m
             import c_ptr
             type(c_ptr),value :: b,l
         end subroutine
+        function get_lookup_table_c(p) bind(c, name="vtkScalarBarActor_GetLookupTable") result(table)
+            import :: c_ptr
+            type(c_ptr), value :: p
+            type(c_ptr) :: table
+        end function
         subroutine title_c(b,s) bind(c,name='fv_c2_bar_title')
             import c_ptr,c_char
             type(c_ptr),value :: b
@@ -228,6 +236,12 @@ contains
         class(vtkScalarBarActor),intent(inout) :: this
         type(vtkLookupTable),intent(in) :: lut
         if(c_associated(this%GetInternalHandle())) call lut_c(this%GetInternalHandle(),lut%GetInternalHandle())
+    end subroutine
+    subroutine get_lookup_table(this, table)
+        class(vtkScalarBarActor), intent(in) :: this
+        type(vtkLookupTable), intent(inout) :: table
+        call table%Delete()
+        call table%AdoptInternalHandle(get_lookup_table_c(this%GetInternalHandle()))
     end subroutine
     subroutine bar_title(this,title)
         class(vtkScalarBarActor),intent(inout) :: this

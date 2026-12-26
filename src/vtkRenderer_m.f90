@@ -47,6 +47,9 @@ module vtkRenderer_m
         procedure, private :: remove
         procedure, private :: remove_axes
         generic, public :: RemoveActor => remove, remove_axes
+        ! Same classes as AddActor2D. An actor that is not in the renderer is ignored.
+        procedure, private :: remove_bar, remove_axis2d
+        generic, public :: RemoveActor2D => remove_bar, remove_axis2d
         procedure :: SetViewport => set_viewport
         procedure :: GetActiveCamera => get_active_camera
         procedure :: ResetCameraClippingRange => reset_clipping_range
@@ -187,6 +190,10 @@ module vtkRenderer_m
             type(c_ptr), value :: p
         end subroutine
         subroutine remove_c(r, a) bind(c, name="vtkRenderer_RemoveActor")
+            import :: c_ptr
+            type(c_ptr), value :: r, a
+        end subroutine
+        subroutine remove_actor2d_c(r, a) bind(c, name="vtkRenderer_RemoveActor2D")
             import :: c_ptr
             type(c_ptr), value :: r, a
         end subroutine
@@ -442,6 +449,20 @@ contains
         class(vtkActor), intent(in) :: actor
         if (c_associated(this%GetInternalHandle()) .and. c_associated(actor%GetInternalHandle())) &
             call remove_c(this%GetInternalHandle(), actor%GetInternalHandle())
+    end subroutine
+
+    subroutine remove_bar(this, bar)
+        class(vtkRenderer), intent(inout) :: this
+        type(vtkScalarBarActor), intent(in) :: bar
+        if (c_associated(this%GetInternalHandle()) .and. c_associated(bar%GetInternalHandle())) &
+            call remove_actor2d_c(this%GetInternalHandle(), bar%GetInternalHandle())
+    end subroutine
+
+    subroutine remove_axis2d(this, axis)
+        class(vtkRenderer), intent(inout) :: this
+        type(vtkAxisActor2D), intent(in) :: axis
+        if (c_associated(this%GetInternalHandle()) .and. c_associated(axis%GetInternalHandle())) &
+            call remove_actor2d_c(this%GetInternalHandle(), axis%GetInternalHandle())
     end subroutine
 
     subroutine remove_axes(this, actor)

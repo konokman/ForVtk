@@ -517,7 +517,7 @@ if(FORVTK_BUILD_XML_REGRESSION)
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/branched_patch.vtp")
   add_library(pick_pixels SHARED "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_pick_pixels.cpp")
   target_compile_features(pick_pixels PRIVATE cxx_std_17)
-  target_link_libraries(pick_pixels PRIVATE VTK::CommonCore VTK::CommonDataModel VTK::RenderingCore)
+  target_link_libraries(pick_pixels PRIVATE VTK::CommonCore VTK::CommonDataModel VTK::RenderingCore VTK::RenderingAnnotation)
   add_executable(test_pick "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_pick_clicks_m.f90" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_pick.f90")
   target_link_libraries(test_pick PRIVATE ForVtk::fortran pick_pixels)
   foreach(pick_mode IN ITEMS point cell clicks fields overlay)
@@ -530,6 +530,12 @@ if(FORVTK_BUILD_XML_REGRESSION)
   target_link_libraries(test_display PRIVATE ForVtk::fortran pick_pixels)
   add_test(NAME pick_display COMMAND test_display)
   set_property(TEST pick_display PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:pick_pixels>"
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+  add_executable(test_display_objects "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_display_objects.f90")
+  target_link_libraries(test_display_objects PRIVATE ForVtk::fortran pick_pixels)
+  add_test(NAME display_objects COMMAND test_display_objects)
+  set_property(TEST display_objects PROPERTY ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:pick_pixels>"
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 

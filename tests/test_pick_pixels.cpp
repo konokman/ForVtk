@@ -1,3 +1,6 @@
+#include <vtkActor2DCollection.h>
+#include <vtkColorTransferFunction.h>
+#include <vtkScalarBarActor.h>
 #include <vtkTextActor.h>
 #include <vtkTextProperty.h>
 #include <vtkRenderer.h>
@@ -52,5 +55,24 @@ API int fv_region_probe(void* w, const int* box, double* rgb) {
     }
     for (int i=0; i<3; ++i) rgb[i]=sum[i]/((box[2]-box[0]+1)*(box[3]-box[1]+1));
     return drawn;
+}
+
+// Test only. Scene membership, the actor list kept by the renderer and references.
+API int fv_has_prop(void* r, void* p) {
+    return static_cast<vtkRenderer*>(r)->HasViewProp(static_cast<vtkProp*>(p));
+}
+
+API int fv_list_actors2d(void* r) {
+    return static_cast<vtkRenderer*>(r)->GetActors2D()->GetNumberOfItems();
+}
+
+API int fv_reference_count(void* p) {
+    return static_cast<vtkObjectBase*>(p)->GetReferenceCount();
+}
+
+// Test only. Give the bar a color class that is not a vtkLookupTable.
+API void fv_set_color_function(void* bar) {
+    vtkNew<vtkColorTransferFunction> colors;
+    static_cast<vtkScalarBarActor*>(bar)->SetLookupTable(colors);
 }
 }

@@ -186,3 +186,12 @@ extern "C" __declspec(dllexport) void vtkScalarBarActor_SetLabelFormat(void* p, 
     }
     bar->SetLabelFormat(text);
 }
+
+// VTK returns a vtkScalarsToColors. The result is null without a table and for
+// a class other than vtkLookupTable.
+extern "C" __declspec(dllexport) void* vtkScalarBarActor_GetLookupTable(void* p) {
+    auto* table = p ? vtkLookupTable::SafeDownCast(static_cast<vtkScalarBarActor*>(p)->GetLookupTable()) : nullptr;
+    // The caller owns one reference.
+    if (table) table->Register(nullptr);
+    return table;
+}

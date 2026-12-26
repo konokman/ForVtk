@@ -245,6 +245,10 @@ contains
         call bar%SetVisibility(.false.)
         if (drawn(top,mean) /= 0) error stop 'hidden legend'
         call bar%SetVisibility(.true.)
+        call renderer%RemoveActor2D(bar)
+        if (drawn(top,mean) /= 0) error stop 'removed legend'
+        call renderer%AddActor2D(bar)
+        if (drawn(top,mean) < 1000) error stop 'legend added again'
 
         ! Larger labels cover more pixels, black labels cover none.
         call bar%UnconstrainedFontSizeOn()

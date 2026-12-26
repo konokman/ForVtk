@@ -3,6 +3,8 @@ program test_display_state
     use iso_c_binding, only: c_associated, c_ptr
     use vtk_precision_m, only: ip, rp
     use vtkActor_m, only: vtkActor
+    use vtkAxisActor2D_m, only: vtkAxisActor2D
+    use vtkLookupTable_m, only: vtkLookupTable
     use vtkAxesActor_m, only: vtkAxesActor
     use vtkDataSetMapper_m, only: vtkDataSetMapper
     use vtkPolyDataMapper_m, only: vtkPolyDataMapper
@@ -15,7 +17,9 @@ program test_display_state
     call check_mapper()
     call check_actor()
     call check_renderer()
+    call check_actor2d()
     call check_bar()
+    call check_table()
     print *, 'DISPLAY_STATE_PASS'
 contains
     subroutine check_mapper()
@@ -153,6 +157,69 @@ contains
         call second%Delete()
         call first%Delete()
         call renderer%Delete()
+    end subroutine
+
+    ! Empty wrappers and repeated calls are safe.
+    subroutine check_actor2d()
+        type(vtkRenderer) :: renderer, unset
+        type(vtkScalarBarActor) :: bar, empty
+        type(vtkAxisActor2D) :: axis, no_axis
+
+        call bar%New()
+        call axis%New()
+        call unset%RemoveActor2D(bar)
+        call unset%RemoveActor2D(axis)
+        call renderer%New()
+        call renderer%RemoveActor2D(empty)
+        call renderer%RemoveActor2D(no_axis)
+        call renderer%RemoveActor2D(bar)
+        call renderer%AddActor2D(bar)
+        call renderer%AddActor2D(axis)
+        call renderer%RemoveActor2D(bar)
+        call renderer%RemoveActor2D(bar)
+        call renderer%RemoveActor2D(axis)
+        call bar%SetWidth(0.5_rp)
+        if (abs(bar%GetWidth()-0.5_rp) > 1.e-6_rp) error stop 'removed bar'
+        call renderer%AddActor2D(bar)
+        call renderer%Delete()
+        if (abs(bar%GetWidth()-0.5_rp) > 1.e-6_rp) error stop 'bar after its renderer'
+        call axis%Delete()
+        call bar%Delete()
+    end subroutine
+
+    subroutine check_table()
+        type(vtkScalarBarActor) :: bar, unset
+        type(vtkLookupTable) :: table, found, empty
+        real(rp) :: range(2)
+
+        call bar%New()
+        call bar%GetLookupTable(found)
+        if (c_associated(found%GetInternalHandle())) error stop 'default table'
+        call table%New()
+        call table%SetRange(2._rp,5._rp)
+        call bar%SetLookupTable(table)
+        call bar%GetLookupTable(found)
+        if (.not. c_associated(found%GetInternalHandle(),table%GetInternalHandle())) error stop 'table of the bar'
+        ! The result is the table of the bar, not a copy.
+        call found%SetRange(-1._rp,8._rp)
+        call table%GetRange(range)
+        if (any(abs(range-[-1._rp,8._rp]) > 1.e-6_rp)) error stop 'copied table'
+
+        ! An empty table clears the setting. A bar without a table clears an old result.
+        call bar%SetLookupTable(empty)
+        call bar%GetLookupTable(found)
+        if (c_associated(found%GetInternalHandle())) error stop 'cleared table'
+        call bar%SetLookupTable(table)
+        call bar%GetLookupTable(found)
+        call unset%GetLookupTable(found)
+        if (c_associated(found%GetInternalHandle())) error stop 'unset bar table'
+
+        call bar%GetLookupTable(found)
+        call table%Delete()
+        call bar%Delete()
+        call found%GetRange(range)
+        if (any(abs(range-[-1._rp,8._rp]) > 1.e-6_rp)) error stop 'table lifetime'
+        call found%Delete()
     end subroutine
 
     subroutine check_bar()

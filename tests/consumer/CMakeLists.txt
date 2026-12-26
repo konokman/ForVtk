@@ -132,7 +132,7 @@ set_property(TEST feature_angle PROPERTY ENVIRONMENT_MODIFICATION
 
 # Optional native checks require the VTK development files only for this test.
 if(FORVTK_DISPLAY_CHECKS)
-  find_package(VTK REQUIRED COMPONENTS CommonCore CommonDataModel RenderingCore RenderingOpenGL2)
+  find_package(VTK REQUIRED COMPONENTS CommonCore CommonDataModel RenderingAnnotation RenderingCore RenderingOpenGL2)
   add_executable(display_contract "${CORE}/tests/test_display_contract.cpp")
   target_compile_features(display_contract PRIVATE cxx_std_17)
   target_link_libraries(display_contract PRIVATE ForVtk::bridge ${VTK_LIBRARIES})
@@ -233,7 +233,7 @@ set_property(TEST display_state PROPERTY ENVIRONMENT_MODIFICATION
 if(FORVTK_DISPLAY_CHECKS)
   add_library(pick_pixels SHARED "${CORE}/tests/test_pick_pixels.cpp")
   target_compile_features(pick_pixels PRIVATE cxx_std_17)
-  target_link_libraries(pick_pixels PRIVATE VTK::CommonCore VTK::CommonDataModel VTK::RenderingCore)
+  target_link_libraries(pick_pixels PRIVATE VTK::CommonCore VTK::CommonDataModel VTK::RenderingCore VTK::RenderingAnnotation)
   add_executable(test_pick "${CORE}/tests/test_pick_clicks_m.f90" "${CORE}/tests/test_pick.f90")
   target_link_libraries(test_pick PRIVATE ForVtk::fortran pick_pixels)
   foreach(pick_mode IN ITEMS point cell clicks fields overlay)
@@ -247,6 +247,13 @@ if(FORVTK_DISPLAY_CHECKS)
   target_link_libraries(test_display PRIVATE ForVtk::fortran pick_pixels)
   add_test(NAME pick_display COMMAND test_display)
   set_property(TEST pick_display PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:${VTK_BIN}"
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:pick_pixels>"
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+  add_executable(test_display_objects "${CORE}/tests/test_display_objects.f90")
+  target_link_libraries(test_display_objects PRIVATE ForVtk::fortran pick_pixels)
+  add_test(NAME display_objects COMMAND test_display_objects)
+  set_property(TEST display_objects PROPERTY ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:${VTK_BIN}"
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:pick_pixels>"
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")

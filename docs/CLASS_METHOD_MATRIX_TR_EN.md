@@ -62,10 +62,10 @@ Mevcut type-bound bildirim envanterinden çıkarılan kullanıcıya yönelik isi
 | `vtkRectilinearGrid` | `vtkRectilinearGrid_m.f90` | `New` |
 | `vtkRenderWindowInteractor` | `vtkRenderWindowInteractor_m.f90` | `New`, `SetRenderWindow`, `ForVtkHasRenderWindow`, `Initialize`, `Start`, `ForVtkEnablePVDHotkeys`, `ForVtkAddKeyPressObserver`, `RemoveObserver`, `SetKeyCode`, `KeyPressEvent`, `ForVtkInvokeKeyPressEvent`, `ForVtkAddCharObserver`, `ForVtkInvokeCharEvent` |
 | `vtkRenderWindow` | `vtkRenderWindow_m.f90` | `New`, `AddRenderer`, `ForVtkGetRendererCount`, `SetOffScreenRendering`, `Render`, `SetSize`, `SetWindowName` |
-| `vtkRenderer` | `vtkRenderer_m.f90` | `SetBackground`, `GetBackground`, `SetBackground2`, `GetBackground2`, `SetGradientBackground`, `GetGradientBackground`, `GradientBackgroundOn`, `GradientBackgroundOff`, `SetDitherGradient`, `GetDitherGradient`, `DitherGradientOn`, `DitherGradientOff`, `SetGradientMode`, `GetGradientMode`, `SetBackgroundAlpha`, `GetBackgroundAlpha`, `GetBackgroundAlphaMinValue`, `GetBackgroundAlphaMaxValue`, `New`, `AddActor2D`, `AddActor`, `SetViewport`, `GetActiveCamera`, `ResetCameraClippingRange`, `ResetCamera`, `ForVtkGetActorCount`, `RemoveActor` |
+| `vtkRenderer` | `vtkRenderer_m.f90` | `SetBackground`, `GetBackground`, `SetBackground2`, `GetBackground2`, `SetGradientBackground`, `GetGradientBackground`, `GradientBackgroundOn`, `GradientBackgroundOff`, `SetDitherGradient`, `GetDitherGradient`, `DitherGradientOn`, `DitherGradientOff`, `SetGradientMode`, `GetGradientMode`, `SetBackgroundAlpha`, `GetBackgroundAlpha`, `GetBackgroundAlphaMinValue`, `GetBackgroundAlphaMaxValue`, `New`, `AddActor2D`, `AddActor`, `SetViewport`, `GetActiveCamera`, `ResetCameraClippingRange`, `ResetCamera`, `ForVtkGetActorCount`, `RemoveActor`, `RemoveActor2D` |
 | `vtkSTLReader` | `vtkSTLReader_m.f90` | `New`, `SetFileName`, `Update`, `GetOutput` |
 | `vtkSTLWriter` | `vtkSTLWriter_m.f90` | `New`, `SetFileName`, `SetInputData`, `SetFileTypeToASCII`, `SetFileTypeToBinary`, `Write` |
-| `vtkScalarBarActor` | `vtkScalarBarActor_m.f90` | `New`, `SetLookupTable`, `SetTitle`, `SetNumberOfLabels`, `SetCustomLabels`, `GetCustomLabels`, `SetUseCustomLabels`, `GetUseCustomLabels`, `UseCustomLabelsOn`, `UseCustomLabelsOff`, `SetMaximumNumberOfColors`, `GetMaximumNumberOfColors`, `SetVisibility`, `GetVisibility`, `SetOrientationToHorizontal`, `SetOrientationToVertical`, `GetOrientation`, `SetPosition`, `GetPosition`, `SetWidth`, `GetWidth`, `SetHeight`, `GetHeight`, `SetTextPad`, `GetTextPad`, `UnconstrainedFontSizeOn`, `UnconstrainedFontSizeOff`, `GetUnconstrainedFontSize`, `GetTitle`, `SetLabelFormat`, `GetLabelFormat`, `GetTitleTextProperty`, `GetLabelTextProperty` |
+| `vtkScalarBarActor` | `vtkScalarBarActor_m.f90` | `New`, `SetLookupTable`, `SetTitle`, `SetNumberOfLabels`, `SetCustomLabels`, `GetCustomLabels`, `SetUseCustomLabels`, `GetUseCustomLabels`, `UseCustomLabelsOn`, `UseCustomLabelsOff`, `SetMaximumNumberOfColors`, `GetMaximumNumberOfColors`, `SetVisibility`, `GetVisibility`, `SetOrientationToHorizontal`, `SetOrientationToVertical`, `GetOrientation`, `SetPosition`, `GetPosition`, `SetWidth`, `GetWidth`, `SetHeight`, `GetHeight`, `SetTextPad`, `GetTextPad`, `UnconstrainedFontSizeOn`, `UnconstrainedFontSizeOff`, `GetUnconstrainedFontSize`, `GetTitle`, `SetLabelFormat`, `GetLabelFormat`, `GetTitleTextProperty`, `GetLabelTextProperty`, `GetLookupTable` |
 | `vtkStringArray` | `vtkStringArray_m.f90` | `GetNumberOfComponents`, `GetNumberOfValues`, `GetValue`, `New`, `SetName`, `InsertNextValue` |
 | `vtkStructuredGrid` | `vtkStructuredGrid_m.f90` | `New` |
 | `vtkThreshold` | `vtkThreshold_m.f90` | `New`, `SetInputData`, `SetInputArrayToProcess`, `Update`, `GetOutput`, `SetLowerThreshold`, `GetLowerThreshold`, `SetUpperThreshold`, `GetUpperThreshold`, `SetThresholdFunction`, `GetThresholdFunction`, `SetComponentMode`, `GetComponentMode`, `GetComponentModeAsString`, `SetSelectedComponent`, `GetSelectedComponent`, `SetOutputPointsPrecision`, `GetOutputPointsPrecision`, `SetAllScalars`, `GetAllScalars`, `AllScalarsOn`, `AllScalarsOff`, `SetInvert`, `GetInvert`, `InvertOn`, `InvertOff`, `SetUseContinuousCellRange`, `GetUseContinuousCellRange`, `UseContinuousCellRangeOn`, `UseContinuousCellRangeOff`, `SetComponentModeToUseSelected`, `SetComponentModeToUseAll`, `SetComponentModeToUseAny` |
@@ -113,3 +113,32 @@ Mevcut type-bound bildirim envanterinden çıkarılan kullanıcıya yönelik isi
 | `vtkSphere` | `vtkSphere_m.f90` | `New`, `SetCenter`, `GetCenter`, `SetRadius`, `GetRadius` |
 | `vtkCylinder` | `vtkCylinder_m.f90` | `New`, `SetCenter`, `GetCenter`, `SetAxis`, `GetAxis`, `SetRadius`, `GetRadius` |
 | `vtkImplicitBoolean` | `vtkImplicitBoolean_m.f90` | `New`, `AddFunction`, `RemoveFunction`, `SetOperationType`, `GetOperationType`, `SetOperationTypeToUnion`, `SetOperationTypeToIntersection`, `SetOperationTypeToDifference`, `SetOperationTypeToUnionOfMagnitudes` |
+
+## Method notes / Metot notları
+
+### `vtkRenderer` `RemoveActor2D`
+
+VTK has marked `RemoveActor2D` as deprecated since version 9.5 and recommends `RemoveViewProp`. It still works in VTK 9.6 and can be removed in a later VTK version. ForVtk keeps the VTK name and calls the original method, because `RemoveViewProp` alone does not release the reference that the renderer keeps in its separate list of 2D actors. ForVtk does not bind `RemoveViewProp`.
+
+The method accepts `vtkScalarBarActor` and `vtkAxisActor2D`, the same classes as `AddActor2D`. Removing an actor that is not in the renderer, or removing it twice, has no effect. The actor itself stays valid while your variable refers to it.
+
+VTK, `RemoveActor2D` metodunu 9.5 sürümünden beri kullanımdan kaldırılacak (deprecated) olarak işaretler ve `RemoveViewProp` önerir. Metot VTK 9.6'da çalışır, sonraki bir VTK sürümünde kaldırılabilir. ForVtk, VTK adını korur ve asıl metodu çağırır; çünkü `RemoveViewProp` tek başına, sahnenin ayrı 2B aktör listesinde tuttuğu başvuruyu bırakmaz. ForVtk `RemoveViewProp` metodunu bağlamaz.
+
+Metot, `AddActor2D` ile aynı sınıfları kabul eder: `vtkScalarBarActor` ve `vtkAxisActor2D`. Sahnede olmayan bir aktörü kaldırmanın veya kaldırmayı tekrarlamanın etkisi yoktur. Değişkeniniz aktörü gösterdiği sürece aktör geçerli kalır.
+
+### `vtkScalarBarActor` `GetLookupTable`
+
+```fortran
+type(vtkLookupTable) :: table
+call bar%GetLookupTable(table)
+! ...
+call table%Delete()
+```
+
+| Topic / Konu | Behavior / Davranış |
+|---|---|
+| Return type / Dönüş tipi | VTK returns `vtkScalarsToColors`. ForVtk returns only `vtkLookupTable`; other color classes are not bound. / VTK `vtkScalarsToColors` döndürür. ForVtk yalnız `vtkLookupTable` döndürür; diğer renk sınıfları bağlı değildir. |
+| Other class / Farklı sınıf | If the bar uses another class, for example `vtkColorTransferFunction` set from C++, the result is an empty object. VTK gives no error. / Lejant başka bir sınıf kullanıyorsa, örneğin C++ tarafında atanmış `vtkColorTransferFunction`, sonuç boş nesnedir. VTK hata vermez. |
+| Null | The result is empty for a bar without a table, which is the default, and for a bar that was not created with `New`. / Tablosu olmayan lejantta (varsayılan durum) ve `New` ile oluşturulmamış lejantta sonuç boştur. |
+| Ownership / Sahiplik | The result is the table of the bar, not a copy: a change also affects the bar. Your variable owns one reference. It stays valid after the bar is deleted; release it with `Delete`. / Sonuç kopya değil, lejantın kendi tablosudur; değişiklik lejantı da etkiler. Değişkeniniz bir başvurunun sahibidir. Lejant silindikten sonra da geçerli kalır; `Delete` ile bırakın. |
+| Output variable / Çıktı değişkeni | A table already held by the variable is released first, also when the new result is empty. / Değişkenin önceden tuttuğu tablo, yeni sonuç boş olsa bile önce bırakılır. |

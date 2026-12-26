@@ -171,3 +171,12 @@ extern "C" API void vtkRenderer_RemoveActor(void* r, void* a) {
     auto* prop = vtkProp::SafeDownCast(static_cast<vtkObjectBase*>(a));
     if (r && prop) static_cast<vtkRenderer*>(r)->RemoveActor(prop);
 }
+
+// VTK 9.5 and later mark RemoveActor2D as deprecated. RemoveViewProp alone does
+// not release the reference that GetActors2D keeps in the renderer.
+extern "C" API void vtkRenderer_RemoveActor2D(void* r, void* a) {
+    auto* prop = vtkProp::SafeDownCast(static_cast<vtkObjectBase*>(a));
+    if (!r || !prop) return;
+#pragma warning(suppress : 4996)
+    static_cast<vtkRenderer*>(r)->RemoveActor2D(prop);
+}
