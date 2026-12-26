@@ -28,8 +28,51 @@ For both surface modes, terminal speed, maximum error, minimum/maximum integrati
 
 These classes read point vectors with three components. An invalid setting gives a VTK error and empty outputs. / Bu sınıflar üç bileşenli nokta vektörlerini okur. Geçersiz ayar VTK hatası ve boş çıktı verir.
 
-| Class / Sınıf | Result / Sonuç | Limits / Sınırlar |
-|---|---|---|
-| `vtkParallelVectors` | Lines where two vector fields are parallel. Set both names with `SetFirstVectorFieldName` and `SetSecondVectorFieldName`. / İki vektör alanının paralel olduğu çizgiler. Adları `SetFirstVectorFieldName` ve `SetSecondVectorFieldName` verir. | Linear 3D cells only. VTK 9.6 can interrupt a line at cell edges, at face diagonals and on faces where both fields vary in one direction only. / Yalnız doğrusal 3B hücreler. VTK 9.6 çizgiyi hücre kenarlarında, yüz köşegenlerinde ve iki alanın da tek yönde değiştiği yüzlerde kesebilir. |
-| `vtkVortexCore` | Vortex core lines with vortex criteria as point arrays. / Girdap çekirdeği çizgileri ve nokta dizisi olarak girdap ölçütleri. | The limits above apply. Criteria have the scaling of VTK, not of the literature. The names `jacobian`, `vorticity` and `acceleration` cannot be used for the velocity. `HigherOrderMethod` is not available because VTK 9.6 returns wrong lines. / Yukarıdaki sınırlar geçerlidir. Ölçütler literatürün değil VTK'nın ölçeğindedir. `jacobian`, `vorticity` ve `acceleration` adları hız dizisi için kullanılamaz. VTK 9.6 yanlış çizgi ürettiği için `HigherOrderMethod` yoktur. |
-| `vtkVectorFieldTopology` | `GetOutput(data, port)`: 0 critical points, 1 separating lines, 2 separating surfaces (`SetComputeSurfaces`). / 0 kritik noktalar, 1 ayırıcı çizgiler, 2 ayırıcı yüzeyler (`SetComputeSurfaces`). | Flat 2D input (constant z) or 3D cells. Use a new filter when changing from 3D to 2D. Steps and distances are in cell lengths; use values below 1 on coarse grids. / Düz 2B girdi (sabit z) veya 3B hücreler. 3B'den 2B'ye geçerken yeni filtre kullanın. Adım ve uzaklık hücre uzunluğu cinsindendir; kaba ağlarda 1'den küçük değer kullanın. |
+| Class / Sınıf | Result / Sonuç |
+|---|---|
+| `vtkParallelVectors` | Lines where two vector fields are parallel. Set both names with `SetFirstVectorFieldName` and `SetSecondVectorFieldName`. / İki vektör alanının paralel olduğu çizgiler. Adları `SetFirstVectorFieldName` ve `SetSecondVectorFieldName` verir. |
+| `vtkVortexCore` | Vortex core lines with vortex criteria as point arrays. / Girdap çekirdeği çizgileri ve nokta dizisi olarak girdap ölçütleri. |
+| `vtkVectorFieldTopology` | `GetOutput(data, port)`: 0 critical points, 1 separating lines, 2 separating surfaces (`SetComputeSurfaces`). `SetMaxNumSteps(0)` gives the critical points only. / 0 kritik noktalar, 1 ayırıcı çizgiler, 2 ayırıcı yüzeyler (`SetComputeSurfaces`). `SetMaxNumSteps(0)` yalnız kritik noktaları verir. |
+
+### Limits of VTK 9.6 / VTK 9.6 kaynaklı sınırlar
+
+These limits come from the VTK algorithms and also apply in C++. / Bu sınırlar VTK algoritmalarından gelir, C++ kullanımında da geçerlidir.
+
+| Class / Sınıf | Limit / Sınır |
+|---|---|
+| `vtkEvenlySpacedStreamlines2D` | Flat input only. The names `IntegrationTime`, `Vorticity`, `Rotation` and `AngularVelocity` cannot be used for the vectors. / Yalnız düz girdi. `IntegrationTime`, `Vorticity`, `Rotation` ve `AngularVelocity` adları vektörler için kullanılamaz. |
+| `vtkParallelVectors` | Linear 3D cells and point vectors only. A line can be interrupted at cell edges, at face diagonals and on faces where both fields vary in one direction only. / Yalnız doğrusal 3B hücreler ve nokta vektörleri. Çizgi hücre kenarlarında, yüz köşegenlerinde ve iki alanın da tek yönde değiştiği yüzlerde kesilebilir. |
+| `vtkVortexCore` | The limits of `vtkParallelVectors` apply. Criteria have the scaling of VTK, not of the literature. The names `jacobian`, `vorticity` and `acceleration` cannot be used for the velocity. The higher-order method returns wrong lines. / `vtkParallelVectors` sınırları geçerlidir. Ölçütler literatürün değil VTK'nın ölçeğindedir. `jacobian`, `vorticity` ve `acceleration` adları hız için kullanılamaz. Yüksek mertebeli yöntem yanlış çizgi üretir. |
+| `vtkVectorFieldTopology` | Flat 2D input (constant z) or 3D cells, point vectors only. A filter used with 3D cells cannot return to 2D; create a new one. Steps and distances are in cell lengths; use values below 1 on coarse grids. / Düz 2B girdi (sabit z) veya 3B hücreler, yalnız nokta vektörleri. 3B hücrelerle kullanılan filtre 2B'ye dönemez; yenisini oluşturun. Adım ve uzaklık hücre uzunluğu cinsindendir; kaba ağlarda 1'den küçük değer kullanın. |
+
+### Limits of the ForVtk bindings / ForVtk binding sınırları
+
+VTK offers more here. These parts are not bound yet. / VTK burada daha fazlasını sunar. Bu bölümler henüz bağlanmadı.
+
+| Class / Sınıf | Not available / Henüz yok |
+|---|---|
+| Streamline, surface and analysis classes / Akım çizgisi, yüzey ve analiz sınıfları | Input other than `vtkUnstructuredGrid`. / `vtkUnstructuredGrid` dışındaki girdiler. |
+| `vtkEvenlySpacedStreamlines2D` | Solver, step size, step unit and `Get` methods. / Çözücü, adım boyu, adım birimi ve `Get` metotları. |
+| `vtkVortexCore` | `HigherOrderMethod` (left out because of the VTK error above) and `FasterApproximation`. / `HigherOrderMethod` (yukarıdaki VTK hatası nedeniyle eklenmedi) ve `FasterApproximation`. |
+| `vtkVectorFieldTopology` | Boundary switch points, iterative seeding, step unit and `Get` methods. / Sınır geçiş noktaları, yinelemeli tohumlama, adım birimi ve `Get` metotları. |
+
+ForVtk stops with a VTK error where the input would make VTK 9.6 crash or return a wrong result without a message. / ForVtk, VTK 9.6'yı çökertecek veya uyarısız yanlış sonuç verdirecek girdilerde VTK hatasıyla durur.
+
+## Tubes and tracer output / Tüpler ve izleyici çıktısı
+
+`vtkTubeFilter` puts a tube around each line of a `vtkPolyData`, for example the output of `vtkStreamTracer`. Use `SetRadius` and `SetNumberOfSides`, and `CappingOn` to close the ends. `SetVaryRadiusToVaryRadiusByScalar` scales the radius from `Radius` to `Radius*RadiusFactor` over the scalar range. `SetVaryRadiusToVaryRadiusByAbsoluteScalar` uses the scalar as the radius. Choose the point array with `SetInputArrayToProcess`.
+
+`vtkTubeFilter`, `vtkPolyData` içindeki her çizginin çevresine tüp oluşturur; örneğin `vtkStreamTracer` çıktısı. `SetRadius` ve `SetNumberOfSides` boyutu, `CappingOn` kapalı uçları belirler. `SetVaryRadiusToVaryRadiusByScalar` yarıçapı skaler aralığı boyunca `Radius` ile `Radius*RadiusFactor` arasında değiştirir. `SetVaryRadiusToVaryRadiusByAbsoluteScalar` skaleri doğrudan yarıçap olarak kullanır. Nokta dizisini `SetInputArrayToProcess` seçer.
+
+```fortran
+call tube%New()
+call tube%SetInputData(lines)
+call tube%SetRadius(0.01_rp)
+call tube%SetNumberOfSides(12_ip)
+call tube%Update()
+call tube%GetOutput(mesh)
+```
+
+`vtkStreamTracer` adds the arrays `Vorticity`, `Rotation` and `AngularVelocity` by default. They replace input arrays with the same names; `SetComputeVorticity(.false.)` keeps the input arrays. `SetIntegrationStepUnit` takes 1 for lengths or 2 for cell lengths.
+
+`vtkStreamTracer` varsayılan olarak `Vorticity`, `Rotation` ve `AngularVelocity` dizilerini ekler. Bunlar aynı adlı girdi dizilerinin yerine geçer; `SetComputeVorticity(.false.)` girdi dizilerini korur. `SetIntegrationStepUnit` için 1 uzunluk, 2 hücre uzunluğudur.

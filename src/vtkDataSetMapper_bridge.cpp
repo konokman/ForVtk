@@ -102,3 +102,15 @@ extern "C" FORVTK_API void vtkDataSetMapper_ScalarVisibilityOff(void* handle) {
 extern "C" __declspec(dllexport) int vtkDataSetMapper_GetScalarVisibility(void* p) {
     return p && static_cast<vtkDataSetMapper*>(p)->GetScalarVisibility() ? 1 : 0;
 }
+
+extern "C" __declspec(dllexport) void vtkDataSetMapper_InterpolateScalarsBeforeMappingOn(void* p) {
+    if (p) static_cast<vtkDataSetMapper*>(p)->InterpolateScalarsBeforeMappingOn();
+}
+
+extern "C" __declspec(dllexport) void vtkDataSetMapper_InterpolateScalarsBeforeMappingOff(void* p) {
+    if (p) static_cast<vtkDataSetMapper*>(p)->InterpolateScalarsBeforeMappingOff();
+}
+
+extern "C" __declspec(dllexport) int vtkDataSetMapper_GetInterpolateScalarsBeforeMapping(void* p) {
+    return p && static_cast<vtkDataSetMapper*>(p)->GetInterpolateScalarsBeforeMapping() ? 1 : 0;
+}

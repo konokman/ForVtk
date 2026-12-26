@@ -1,6 +1,7 @@
 module vtkScalarBarActor_m
-    use vtk_precision_m, only: ip
-    use iso_c_binding, only: c_ptr,c_int,c_char,c_null_char,c_associated
+    use vtk_precision_m, only: ip, rp
+    use iso_c_binding, only: c_ptr,c_int,c_char,c_double,c_null_char,c_associated
+    use vtkTextProperty_m, only: vtkTextProperty
     use vtkObjectHandle_m, only: vtkObjectHandle
     use vtkLookupTable_m, only: vtkLookupTable
     use vtkDoubleArray_m, only: vtkDoubleArray
@@ -22,6 +23,31 @@ module vtkScalarBarActor_m
         procedure :: UseCustomLabelsOff => use_off
         procedure :: SetMaximumNumberOfColors => set_max_colors
         procedure :: GetMaximumNumberOfColors => get_max_colors
+        ! Position, width and height are fractions of the viewport.
+        ! Orientation: 0 horizontal, 1 vertical (default).
+        procedure :: SetVisibility => set_visibility
+        procedure :: GetVisibility => get_visibility
+        procedure :: SetOrientationToHorizontal => set_orientation_to_horizontal
+        procedure :: SetOrientationToVertical => set_orientation_to_vertical
+        procedure :: GetOrientation => get_orientation
+        procedure :: SetPosition => set_position
+        procedure :: GetPosition => get_position
+        procedure :: SetWidth => set_width
+        procedure :: GetWidth => get_width
+        procedure :: SetHeight => set_height
+        procedure :: GetHeight => get_height
+        procedure :: SetTextPad => set_text_pad
+        procedure :: GetTextPad => get_text_pad
+        procedure :: UnconstrainedFontSizeOn => unconstrained_font_size_on
+        procedure :: UnconstrainedFontSizeOff => unconstrained_font_size_off
+        procedure :: GetUnconstrainedFontSize => get_unconstrained_font_size
+        procedure :: GetTitle => get_title
+        ! One number in the printf form (%.2f) or the std::format form ({:.2f}).
+        ! Another format is refused with a VTK error and the format is not changed.
+        procedure :: SetLabelFormat => set_label_format
+        procedure :: GetLabelFormat => get_label_format
+        procedure :: GetTitleTextProperty => get_title_text_property
+        procedure :: GetLabelTextProperty => get_label_text_property
     end type
     interface
         function new_c() bind(c,name='fv_c2_bar_new') result(p)
@@ -87,6 +113,111 @@ module vtkScalarBarActor_m
             type(c_ptr), value :: p
             integer(c_int) :: value
         end function
+        subroutine set_visibility_c(p, value) bind(c, name="vtkScalarBarActor_SetVisibility")
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int), value :: value
+        end subroutine
+        function get_visibility_c(p) bind(c, name="vtkScalarBarActor_GetVisibility") result(value)
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int) :: value
+        end function
+        subroutine set_orientation_to_horizontal_c(p) bind(c, name="vtkScalarBarActor_SetOrientationToHorizontal")
+            import :: c_ptr
+            type(c_ptr), value :: p
+        end subroutine
+        subroutine set_orientation_to_vertical_c(p) bind(c, name="vtkScalarBarActor_SetOrientationToVertical")
+            import :: c_ptr
+            type(c_ptr), value :: p
+        end subroutine
+        function get_orientation_c(p) bind(c, name="vtkScalarBarActor_GetOrientation") result(value)
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int) :: value
+        end function
+        subroutine set_position_c(p, value) bind(c, name="vtkScalarBarActor_SetPosition")
+            import :: c_ptr, c_double
+            type(c_ptr), value :: p
+            real(c_double), intent(in) :: value(2)
+        end subroutine
+        subroutine get_position_c(p, value) bind(c, name="vtkScalarBarActor_GetPosition")
+            import :: c_ptr, c_double
+            type(c_ptr), value :: p
+            real(c_double), intent(out) :: value(2)
+        end subroutine
+        subroutine set_width_c(p, value) bind(c, name="vtkScalarBarActor_SetWidth")
+            import :: c_ptr, c_double
+            type(c_ptr), value :: p
+            real(c_double), value :: value
+        end subroutine
+        function get_width_c(p) bind(c, name="vtkScalarBarActor_GetWidth") result(value)
+            import :: c_ptr, c_double
+            type(c_ptr), value :: p
+            real(c_double) :: value
+        end function
+        subroutine set_height_c(p, value) bind(c, name="vtkScalarBarActor_SetHeight")
+            import :: c_ptr, c_double
+            type(c_ptr), value :: p
+            real(c_double), value :: value
+        end subroutine
+        function get_height_c(p) bind(c, name="vtkScalarBarActor_GetHeight") result(value)
+            import :: c_ptr, c_double
+            type(c_ptr), value :: p
+            real(c_double) :: value
+        end function
+        subroutine set_text_pad_c(p, value) bind(c, name="vtkScalarBarActor_SetTextPad")
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int), value :: value
+        end subroutine
+        function get_text_pad_c(p) bind(c, name="vtkScalarBarActor_GetTextPad") result(value)
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int) :: value
+        end function
+        subroutine unconstrained_font_size_on_c(p) bind(c, name="vtkScalarBarActor_UnconstrainedFontSizeOn")
+            import :: c_ptr
+            type(c_ptr), value :: p
+        end subroutine
+        subroutine unconstrained_font_size_off_c(p) bind(c, name="vtkScalarBarActor_UnconstrainedFontSizeOff")
+            import :: c_ptr
+            type(c_ptr), value :: p
+        end subroutine
+        function get_unconstrained_font_size_c(p) bind(c, name="vtkScalarBarActor_GetUnconstrainedFontSize") result(value)
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int) :: value
+        end function
+        function get_title_c(p, text, capacity) bind(c, name="vtkScalarBarActor_GetTitle") result(length)
+            import :: c_ptr, c_int, c_char
+            type(c_ptr), value :: p
+            character(kind=c_char), intent(inout) :: text(*)
+            integer(c_int), value :: capacity
+            integer(c_int) :: length
+        end function
+        function get_label_format_c(p, text, capacity) bind(c, name="vtkScalarBarActor_GetLabelFormat") result(length)
+            import :: c_ptr, c_int, c_char
+            type(c_ptr), value :: p
+            character(kind=c_char), intent(inout) :: text(*)
+            integer(c_int), value :: capacity
+            integer(c_int) :: length
+        end function
+        function get_title_text_property_c(p) bind(c, name="vtkScalarBarActor_GetTitleTextProperty") result(object)
+            import :: c_ptr
+            type(c_ptr), value :: p
+            type(c_ptr) :: object
+        end function
+        function get_label_text_property_c(p) bind(c, name="vtkScalarBarActor_GetLabelTextProperty") result(object)
+            import :: c_ptr
+            type(c_ptr), value :: p
+            type(c_ptr) :: object
+        end function
+        subroutine set_label_format_c(p, text) bind(c, name="vtkScalarBarActor_SetLabelFormat")
+            import :: c_ptr, c_char
+            type(c_ptr), value :: p
+            character(kind=c_char), intent(in) :: text(*)
+        end subroutine
     end interface
 contains
     subroutine bar_new(this)
@@ -169,4 +300,155 @@ contains
 
         value = int(get_max_colors_c(this%GetInternalHandle()), ip)
     end function
+
+    subroutine set_visibility(this, value)
+        class(vtkScalarBarActor), intent(inout) :: this
+        logical, intent(in) :: value
+        if (c_associated(this%GetInternalHandle())) call set_visibility_c(this%GetInternalHandle(), merge(1_c_int, 0_c_int, value))
+    end subroutine
+
+    logical function get_visibility(this) result(value)
+        class(vtkScalarBarActor), intent(in) :: this
+        value = .false.
+        if (c_associated(this%GetInternalHandle())) value = get_visibility_c(this%GetInternalHandle()) /= 0_c_int
+    end function
+
+    subroutine set_orientation_to_horizontal(this)
+        class(vtkScalarBarActor), intent(inout) :: this
+        if (c_associated(this%GetInternalHandle())) call set_orientation_to_horizontal_c(this%GetInternalHandle())
+    end subroutine
+
+    subroutine set_orientation_to_vertical(this)
+        class(vtkScalarBarActor), intent(inout) :: this
+        if (c_associated(this%GetInternalHandle())) call set_orientation_to_vertical_c(this%GetInternalHandle())
+    end subroutine
+
+    integer(ip) function get_orientation(this) result(value)
+        class(vtkScalarBarActor), intent(in) :: this
+        value = 0_ip
+        if (c_associated(this%GetInternalHandle())) value = int(get_orientation_c(this%GetInternalHandle()), ip)
+    end function
+
+    subroutine set_position(this, value)
+        class(vtkScalarBarActor), intent(inout) :: this
+        real(rp), intent(in) :: value(2)
+        if (c_associated(this%GetInternalHandle())) call set_position_c(this%GetInternalHandle(), real(value, c_double))
+    end subroutine
+
+    subroutine get_position(this, value)
+        class(vtkScalarBarActor), intent(in) :: this
+        real(rp), intent(out) :: value(2)
+        real(c_double) :: current(2)
+
+        call get_position_c(this%GetInternalHandle(), current)
+        value = real(current, rp)
+    end subroutine
+
+    subroutine set_width(this, value)
+        class(vtkScalarBarActor), intent(inout) :: this
+        real(rp), intent(in) :: value
+        if (c_associated(this%GetInternalHandle())) call set_width_c(this%GetInternalHandle(), real(value, c_double))
+    end subroutine
+
+    real(rp) function get_width(this) result(value)
+        class(vtkScalarBarActor), intent(in) :: this
+        value = 0._rp
+        if (c_associated(this%GetInternalHandle())) value = real(get_width_c(this%GetInternalHandle()), rp)
+    end function
+
+    subroutine set_height(this, value)
+        class(vtkScalarBarActor), intent(inout) :: this
+        real(rp), intent(in) :: value
+        if (c_associated(this%GetInternalHandle())) call set_height_c(this%GetInternalHandle(), real(value, c_double))
+    end subroutine
+
+    real(rp) function get_height(this) result(value)
+        class(vtkScalarBarActor), intent(in) :: this
+        value = 0._rp
+        if (c_associated(this%GetInternalHandle())) value = real(get_height_c(this%GetInternalHandle()), rp)
+    end function
+
+    subroutine set_text_pad(this, value)
+        class(vtkScalarBarActor), intent(inout) :: this
+        integer(ip), intent(in) :: value
+        if (c_associated(this%GetInternalHandle())) call set_text_pad_c(this%GetInternalHandle(), int(value, c_int))
+    end subroutine
+
+    integer(ip) function get_text_pad(this) result(value)
+        class(vtkScalarBarActor), intent(in) :: this
+        value = 0_ip
+        if (c_associated(this%GetInternalHandle())) value = int(get_text_pad_c(this%GetInternalHandle()), ip)
+    end function
+
+    subroutine unconstrained_font_size_on(this)
+        class(vtkScalarBarActor), intent(inout) :: this
+        if (c_associated(this%GetInternalHandle())) call unconstrained_font_size_on_c(this%GetInternalHandle())
+    end subroutine
+
+    subroutine unconstrained_font_size_off(this)
+        class(vtkScalarBarActor), intent(inout) :: this
+        if (c_associated(this%GetInternalHandle())) call unconstrained_font_size_off_c(this%GetInternalHandle())
+    end subroutine
+
+    logical function get_unconstrained_font_size(this) result(value)
+        class(vtkScalarBarActor), intent(in) :: this
+        value = .false.
+        if (c_associated(this%GetInternalHandle())) value = get_unconstrained_font_size_c(this%GetInternalHandle()) /= 0_c_int
+    end function
+
+    subroutine get_title(this, text)
+        class(vtkScalarBarActor), intent(in) :: this
+        character(:), allocatable, intent(out) :: text
+        character(kind=c_char), allocatable :: buffer(:)
+        integer(c_int) :: length, i
+
+        allocate(buffer(1))
+        length = get_title_c(this%GetInternalHandle(), buffer, 0_c_int)
+        allocate(character(len=length) :: text)
+        if (length < 1) return
+        deallocate(buffer)
+        allocate(buffer(length))
+        length = get_title_c(this%GetInternalHandle(), buffer, length)
+        do i = 1, length
+            text(i:i) = buffer(i)
+        end do
+    end subroutine
+
+    subroutine get_label_format(this, text)
+        class(vtkScalarBarActor), intent(in) :: this
+        character(:), allocatable, intent(out) :: text
+        character(kind=c_char), allocatable :: buffer(:)
+        integer(c_int) :: length, i
+
+        allocate(buffer(1))
+        length = get_label_format_c(this%GetInternalHandle(), buffer, 0_c_int)
+        allocate(character(len=length) :: text)
+        if (length < 1) return
+        deallocate(buffer)
+        allocate(buffer(length))
+        length = get_label_format_c(this%GetInternalHandle(), buffer, length)
+        do i = 1, length
+            text(i:i) = buffer(i)
+        end do
+    end subroutine
+
+    subroutine get_title_text_property(this, object)
+        class(vtkScalarBarActor), intent(in) :: this
+        type(vtkTextProperty), intent(inout) :: object
+        call object%Delete()
+        call object%AdoptInternalHandle(get_title_text_property_c(this%GetInternalHandle()))
+    end subroutine
+
+    subroutine get_label_text_property(this, object)
+        class(vtkScalarBarActor), intent(in) :: this
+        type(vtkTextProperty), intent(inout) :: object
+        call object%Delete()
+        call object%AdoptInternalHandle(get_label_text_property_c(this%GetInternalHandle()))
+    end subroutine
+
+    subroutine set_label_format(this, text)
+        class(vtkScalarBarActor), intent(inout) :: this
+        character(*), intent(in) :: text
+        if (c_associated(this%GetInternalHandle())) call set_label_format_c(this%GetInternalHandle(), trim(text)//c_null_char)
+    end subroutine
 end module

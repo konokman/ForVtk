@@ -407,8 +407,13 @@ contains
         call add_field(solid, 'Short', rows, solid_center)
         call filter%SetInputArrayToProcess(0_ip,0_ip,0_ip,FIELD_ASSOCIATION_POINTS,'Saddle')
 
+        call filter%SetMaxNumSteps(-1_ip)
+        call expect_empty(filter, 'negative steps')
+        ! Without steps VTK still returns the critical points
         call filter%SetMaxNumSteps(0_ip)
-        call expect_empty(filter, 'no steps')
+        call filter%Update()
+        call check_critical(filter, rows, solid_center, 1, 2)
+        call check_empty(filter, 1_ip, 'lines without steps')
         call filter%SetMaxNumSteps(100_ip)
         call filter%SetIntegrationStepSize(0._rp)
         call expect_empty(filter, 'zero step')

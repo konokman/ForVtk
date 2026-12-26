@@ -29,4 +29,28 @@ API int fv_overlay_probe(void* p, void* w, const char* expected) {
     }
     return pixels;
 }
+
+// Test only. Mean color of a pixel box (x0, y0, x1, y1) and the number of
+// pixels in it that are not black.
+API int fv_region_probe(void* w, const int* box, double* rgb) {
+    if (!w || !box || !rgb) return -1;
+    vtkNew<vtkWindowToImageFilter> f;
+    f->SetInput(static_cast<vtkRenderWindow*>(w));
+    f->ReadFrontBufferOff();
+    f->Update();
+    auto* image=f->GetOutput();
+    const int* size=image->GetDimensions();
+    if (box[0]<0 || box[1]<0 || box[2]>=size[0] || box[3]>=size[1] || box[2]<box[0] || box[3]<box[1]) return -2;
+    double sum[3]={0,0,0};
+    int drawn=0;
+    for (int y=box[1]; y<=box[3]; ++y) {
+        for (int x=box[0]; x<=box[2]; ++x) {
+            const auto* pixel=static_cast<unsigned char*>(image->GetScalarPointer(x,y,0));
+            for (int i=0; i<3; ++i) sum[i]+=pixel[i]/255.0;
+            if (pixel[0] || pixel[1] || pixel[2]) ++drawn;
+        }
+    }
+    for (int i=0; i<3; ++i) rgb[i]=sum[i]/((box[2]-box[0]+1)*(box[3]-box[1]+1));
+    return drawn;
+}
 }

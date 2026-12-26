@@ -55,3 +55,43 @@ FORVTK_DZ_API void vtkPolyDataMapper_ScalarVisibilityOn(void* p) {
     if (p) static_cast<vtkPolyDataMapper*>(p)->ScalarVisibilityOn();
 }
 }
+
+#include <cstring>
+
+extern "C" __declspec(dllexport) void vtkPolyDataMapper_ScalarVisibilityOff(void* p) {
+    if (p) static_cast<vtkPolyDataMapper*>(p)->ScalarVisibilityOff();
+}
+
+extern "C" __declspec(dllexport) int vtkPolyDataMapper_GetScalarVisibility(void* p) {
+    return p && static_cast<vtkPolyDataMapper*>(p)->GetScalarVisibility() ? 1 : 0;
+}
+
+extern "C" __declspec(dllexport) void vtkPolyDataMapper_SetScalarModeToUseCellFieldData(void* p) {
+    if (p) static_cast<vtkPolyDataMapper*>(p)->SetScalarModeToUseCellFieldData();
+}
+
+extern "C" __declspec(dllexport) int vtkPolyDataMapper_GetScalarMode(void* p) {
+    return p ? static_cast<vtkPolyDataMapper*>(p)->GetScalarMode() : 0;
+}
+
+extern "C" __declspec(dllexport) int vtkPolyDataMapper_GetArrayName(void* p, char* text, int capacity) {
+    const char* value = p ? static_cast<vtkPolyDataMapper*>(p)->GetArrayName() : nullptr;
+    const int length = value ? static_cast<int>(std::strlen(value)) : 0;
+    if (text && capacity > 0) {
+        const int count = length < capacity ? length : capacity;
+        if (count > 0) std::memcpy(text, value, count);
+    }
+    return length;
+}
+
+extern "C" __declspec(dllexport) void vtkPolyDataMapper_InterpolateScalarsBeforeMappingOn(void* p) {
+    if (p) static_cast<vtkPolyDataMapper*>(p)->InterpolateScalarsBeforeMappingOn();
+}
+
+extern "C" __declspec(dllexport) void vtkPolyDataMapper_InterpolateScalarsBeforeMappingOff(void* p) {
+    if (p) static_cast<vtkPolyDataMapper*>(p)->InterpolateScalarsBeforeMappingOff();
+}
+
+extern "C" __declspec(dllexport) int vtkPolyDataMapper_GetInterpolateScalarsBeforeMapping(void* p) {
+    return p && static_cast<vtkPolyDataMapper*>(p)->GetInterpolateScalarsBeforeMapping() ? 1 : 0;
+}

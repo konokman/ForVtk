@@ -92,6 +92,7 @@
     <ClCompile Include="..\..\..\src\vtkParallelVectors_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkVortexCore_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkVectorFieldTopology_bridge.cpp" />
+    <ClCompile Include="..\..\..\src\vtkTubeFilter_bridge.cpp" />
     <ClCompile Include="..\..\..\src\ForVtkLegacyDemoCompatibility_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkPointPicker_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkCellPicker_bridge.cpp" />

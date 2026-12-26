@@ -145,9 +145,9 @@ endif()
 
 add_executable(test_stream_tracer "${CORE}/tests/test_stream_tracer.f90")
 target_link_libraries(test_stream_tracer PRIVATE ForVtk::fortran)
-foreach(mode IN ITEMS forward backward multi rot_forward rot_backward both steps stagnation rk45 rk45_limits)
+foreach(mode IN ITEMS forward backward multi rot_forward rot_backward both steps stagnation rk45 rk45_limits units vorticity)
   set(field uniform)
-  if(mode MATCHES "^rot_")
+  if(mode MATCHES "^rot_|^vorticity$")
     set(field rotation)
   endif()
   add_test(NAME stream_${mode} COMMAND test_stream_tracer
@@ -215,6 +215,21 @@ foreach(mode IN ITEMS planar solid contract)
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 endforeach()
 
+add_executable(test_tube_filter "${CORE}/tests/test_tube_filter.f90")
+target_link_libraries(test_tube_filter PRIVATE ForVtk::fortran)
+foreach(mode IN ITEMS geometry contract)
+  add_test(NAME tube_${mode} COMMAND test_tube_filter "${mode}")
+  set_property(TEST tube_${mode} PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:${VTK_BIN}"
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+endforeach()
+add_executable(test_display_state "${CORE}/tests/test_display_state.f90")
+target_link_libraries(test_display_state PRIVATE ForVtk::fortran)
+add_test(NAME display_state COMMAND test_display_state)
+set_property(TEST display_state PROPERTY ENVIRONMENT_MODIFICATION
+  "PATH=path_list_prepend:${VTK_BIN}"
+  "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+
 if(FORVTK_DISPLAY_CHECKS)
   add_library(pick_pixels SHARED "${CORE}/tests/test_pick_pixels.cpp")
   target_compile_features(pick_pixels PRIVATE cxx_std_17)
@@ -228,4 +243,11 @@ if(FORVTK_DISPLAY_CHECKS)
       "PATH=path_list_prepend:$<TARGET_FILE_DIR:pick_pixels>"
       "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
   endforeach()
+  add_executable(test_display "${CORE}/tests/test_display.f90")
+  target_link_libraries(test_display PRIVATE ForVtk::fortran pick_pixels)
+  add_test(NAME pick_display COMMAND test_display)
+  set_property(TEST pick_display PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:${VTK_BIN}"
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:pick_pixels>"
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 endif()

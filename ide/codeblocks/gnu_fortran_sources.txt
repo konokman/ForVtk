@@ -29,6 +29,7 @@ vtkPoints_m.f90
 vtkProperty_m.f90
 vtkStringArray_m.f90
 vtkAbstractArray_m.f90
+vtkTextProperty_m.f90
 vtkScalarBarActor_m.f90
 vtkCellData_m.f90
 vtkPointData_m.f90
@@ -100,7 +101,6 @@ vtkXMLMultiBlockDataReader_m.f90
 vtkXMLMultiBlockDataWriter_m.f90
 ForVtkEnSightGoldVariables_m.f90
 vtkCamera_m.f90
-vtkTextProperty_m.f90
 vtkCubeAxesActor_m.f90
 vtkPolarAxesActor_m.f90
 vtkImplicitFunction_m.f90
@@ -128,6 +128,7 @@ vtkEvenlySpacedStreamlines2D_m.f90
 vtkParallelVectors_m.f90
 vtkVortexCore_m.f90
 vtkVectorFieldTopology_m.f90
+vtkTubeFilter_m.f90
 vtkPointPicker_m.f90
 vtkCellPicker_m.f90
 vtkTextActor_m.f90

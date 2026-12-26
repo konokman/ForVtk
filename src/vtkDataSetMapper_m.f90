@@ -34,6 +34,9 @@ module vtkDataSetMapper_m
         procedure :: SetLookupTable => mapper_lut
         procedure :: SetScalarRange => scalar_range
         procedure :: ForVtkGetInputNumberOfPoints => mapper_input_points
+        procedure :: InterpolateScalarsBeforeMappingOn => interpolate_scalars_before_mapping_on
+        procedure :: InterpolateScalarsBeforeMappingOff => interpolate_scalars_before_mapping_off
+        procedure :: GetInterpolateScalarsBeforeMapping => get_interpolate_scalars_before_mapping
     end type
     interface
         function visibility_c(m) bind(c, name="vtkDataSetMapper_GetScalarVisibility") result(enabled)
@@ -110,6 +113,20 @@ module vtkDataSetMapper_m
             type(c_ptr),value :: m
             real(c_double),intent(out) :: rng(2)
         end subroutine
+        subroutine interpolate_scalars_before_mapping_on_c(p) bind(c, name="vtkDataSetMapper_InterpolateScalarsBeforeMappingOn")
+            import :: c_ptr
+            type(c_ptr), value :: p
+        end subroutine
+        subroutine interpolate_scalars_before_mapping_off_c(p) bind(c, name="vtkDataSetMapper_InterpolateScalarsBeforeMappingOff")
+            import :: c_ptr
+            type(c_ptr), value :: p
+        end subroutine
+        function get_interpolate_scalars_before_mapping_c(p) &
+            bind(c, name="vtkDataSetMapper_GetInterpolateScalarsBeforeMapping") result(value)
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int) :: value
+        end function
     end interface
 contains
     logical function get_scalar_visibility(this) result(enabled)
@@ -226,4 +243,21 @@ contains
             rng = real(native_range, rp)
         end if
     end subroutine
+
+    subroutine interpolate_scalars_before_mapping_on(this)
+        class(vtkDataSetMapper), intent(inout) :: this
+        if (c_associated(this%GetInternalHandle())) call interpolate_scalars_before_mapping_on_c(this%GetInternalHandle())
+    end subroutine
+
+    subroutine interpolate_scalars_before_mapping_off(this)
+        class(vtkDataSetMapper), intent(inout) :: this
+        if (c_associated(this%GetInternalHandle())) call interpolate_scalars_before_mapping_off_c(this%GetInternalHandle())
+    end subroutine
+
+    logical function get_interpolate_scalars_before_mapping(this) result(value)
+        class(vtkDataSetMapper), intent(in) :: this
+        value = .false.
+        if (c_associated(this%GetInternalHandle())) &
+            value = get_interpolate_scalars_before_mapping_c(this%GetInternalHandle()) /= 0_c_int
+    end function
 end module

@@ -39,6 +39,18 @@ module vtkStreamTracer_m
         procedure :: GetMinimumIntegrationStep => get_min_step
         procedure :: SetMaximumIntegrationStep => set_max_step
         procedure :: GetMaximumIntegrationStep => get_max_step
+        ! Directions: 0 forward, 1 backward, 2 both. Units of the initial, minimum
+        ! and maximum step: 1 length, 2 cell length (default). VTK uses 2 for any
+        ! other unit. The maximum propagation is always a length.
+        procedure :: GetInitialIntegrationStep => get_initial_integration_step
+        procedure :: GetMaximumPropagation => get_maximum_propagation
+        procedure :: GetIntegrationDirection => get_integration_direction
+        procedure :: SetIntegrationStepUnit => set_integration_step_unit
+        procedure :: GetIntegrationStepUnit => get_integration_step_unit
+        ! When on (default), VTK adds the point arrays Vorticity, Rotation and
+        ! AngularVelocity. They replace input arrays with these names.
+        procedure :: SetComputeVorticity => set_compute_vorticity
+        procedure :: GetComputeVorticity => get_compute_vorticity
     end type
 
     interface
@@ -162,6 +174,41 @@ module vtkStreamTracer_m
             import :: c_ptr, c_double
             type(c_ptr), value :: p
             real(c_double) :: step
+        end function
+        function get_initial_integration_step_c(p) bind(c, name="vtkStreamTracer_GetInitialIntegrationStep") result(value)
+            import :: c_ptr, c_double
+            type(c_ptr), value :: p
+            real(c_double) :: value
+        end function
+        function get_maximum_propagation_c(p) bind(c, name="vtkStreamTracer_GetMaximumPropagation") result(value)
+            import :: c_ptr, c_double
+            type(c_ptr), value :: p
+            real(c_double) :: value
+        end function
+        function get_integration_direction_c(p) bind(c, name="vtkStreamTracer_GetIntegrationDirection") result(value)
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int) :: value
+        end function
+        subroutine set_integration_step_unit_c(p, value) bind(c, name="vtkStreamTracer_SetIntegrationStepUnit")
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int), value :: value
+        end subroutine
+        function get_integration_step_unit_c(p) bind(c, name="vtkStreamTracer_GetIntegrationStepUnit") result(value)
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int) :: value
+        end function
+        subroutine set_compute_vorticity_c(p, value) bind(c, name="vtkStreamTracer_SetComputeVorticity")
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int), value :: value
+        end subroutine
+        function get_compute_vorticity_c(p) bind(c, name="vtkStreamTracer_GetComputeVorticity") result(value)
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int) :: value
         end function
     end interface
 contains
@@ -324,5 +371,48 @@ contains
     real(rp) function get_max_step(this) result(step)
         class(vtkStreamTracer), intent(in) :: this
         step = real(get_max_step_c(this%GetInternalHandle()),rp)
+    end function
+
+    real(rp) function get_initial_integration_step(this) result(value)
+        class(vtkStreamTracer), intent(in) :: this
+        value = 0._rp
+        if (c_associated(this%GetInternalHandle())) value = real(get_initial_integration_step_c(this%GetInternalHandle()), rp)
+    end function
+
+    real(rp) function get_maximum_propagation(this) result(value)
+        class(vtkStreamTracer), intent(in) :: this
+        value = 0._rp
+        if (c_associated(this%GetInternalHandle())) value = real(get_maximum_propagation_c(this%GetInternalHandle()), rp)
+    end function
+
+    integer(ip) function get_integration_direction(this) result(value)
+        class(vtkStreamTracer), intent(in) :: this
+        value = 0_ip
+        if (c_associated(this%GetInternalHandle())) value = int(get_integration_direction_c(this%GetInternalHandle()), ip)
+    end function
+
+    subroutine set_integration_step_unit(this, value)
+        class(vtkStreamTracer), intent(inout) :: this
+        integer(ip), intent(in) :: value
+        if (c_associated(this%GetInternalHandle())) call set_integration_step_unit_c(this%GetInternalHandle(), int(value, c_int))
+    end subroutine
+
+    integer(ip) function get_integration_step_unit(this) result(value)
+        class(vtkStreamTracer), intent(in) :: this
+        value = 0_ip
+        if (c_associated(this%GetInternalHandle())) value = int(get_integration_step_unit_c(this%GetInternalHandle()), ip)
+    end function
+
+    subroutine set_compute_vorticity(this, value)
+        class(vtkStreamTracer), intent(inout) :: this
+        logical, intent(in) :: value
+        if (c_associated(this%GetInternalHandle())) &
+            call set_compute_vorticity_c(this%GetInternalHandle(), merge(1_c_int, 0_c_int, value))
+    end subroutine
+
+    logical function get_compute_vorticity(this) result(value)
+        class(vtkStreamTracer), intent(in) :: this
+        value = .false.
+        if (c_associated(this%GetInternalHandle())) value = get_compute_vorticity_c(this%GetInternalHandle()) /= 0_c_int
     end function
 end module

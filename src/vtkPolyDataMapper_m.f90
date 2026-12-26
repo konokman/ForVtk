@@ -1,8 +1,8 @@
 ! Native-style vtkPolyDataMapper OOP API.
 ! SetInputConnection currently accepts a vtkContourFilter producer.
 module vtkPolyDataMapper_m
-    use iso_c_binding, only: c_ptr, c_char, c_double, c_null_char, c_associated
-    use vtk_precision_m, only: rp
+    use iso_c_binding, only: c_ptr, c_char, c_double, c_int, c_null_char, c_associated
+    use vtk_precision_m, only: rp, ip
     use vtkObjectHandle_m, only: vtkObjectHandle
     use vtkContourFilter_m, only: vtkContourFilter
     use vtkPolyData_m, only: vtkPolyData
@@ -22,6 +22,14 @@ module vtkPolyDataMapper_m
         procedure :: SetScalarRange => mapper_scalar_range
         procedure :: UseLookupTableScalarRangeOn => mapper_use_lut_range
         procedure :: ScalarVisibilityOn => mapper_scalar_visibility
+        procedure :: ScalarVisibilityOff => scalar_visibility_off
+        procedure :: GetScalarVisibility => get_scalar_visibility
+        procedure :: SetScalarModeToUseCellFieldData => set_scalar_mode_to_use_cell_field_data
+        procedure :: GetScalarMode => get_scalar_mode
+        procedure :: GetArrayName => get_array_name
+        procedure :: InterpolateScalarsBeforeMappingOn => interpolate_scalars_before_mapping_on
+        procedure :: InterpolateScalarsBeforeMappingOff => interpolate_scalars_before_mapping_off
+        procedure :: GetInterpolateScalarsBeforeMapping => get_interpolate_scalars_before_mapping
     end type
 
     interface
@@ -63,6 +71,45 @@ module vtkPolyDataMapper_m
             import :: c_ptr
             type(c_ptr), value :: p
         end subroutine
+        subroutine scalar_visibility_off_c(p) bind(c, name="vtkPolyDataMapper_ScalarVisibilityOff")
+            import :: c_ptr
+            type(c_ptr), value :: p
+        end subroutine
+        function get_scalar_visibility_c(p) bind(c, name="vtkPolyDataMapper_GetScalarVisibility") result(value)
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int) :: value
+        end function
+        subroutine set_scalar_mode_to_use_cell_field_data_c(p) bind(c, name="vtkPolyDataMapper_SetScalarModeToUseCellFieldData")
+            import :: c_ptr
+            type(c_ptr), value :: p
+        end subroutine
+        function get_scalar_mode_c(p) bind(c, name="vtkPolyDataMapper_GetScalarMode") result(value)
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int) :: value
+        end function
+        function get_array_name_c(p, text, capacity) bind(c, name="vtkPolyDataMapper_GetArrayName") result(length)
+            import :: c_ptr, c_int, c_char
+            type(c_ptr), value :: p
+            character(kind=c_char), intent(inout) :: text(*)
+            integer(c_int), value :: capacity
+            integer(c_int) :: length
+        end function
+        subroutine interpolate_scalars_before_mapping_on_c(p) bind(c, name="vtkPolyDataMapper_InterpolateScalarsBeforeMappingOn")
+            import :: c_ptr
+            type(c_ptr), value :: p
+        end subroutine
+        subroutine interpolate_scalars_before_mapping_off_c(p) bind(c, name="vtkPolyDataMapper_InterpolateScalarsBeforeMappingOff")
+            import :: c_ptr
+            type(c_ptr), value :: p
+        end subroutine
+        function get_interpolate_scalars_before_mapping_c(p) &
+            bind(c, name="vtkPolyDataMapper_GetInterpolateScalarsBeforeMapping") result(value)
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int) :: value
+        end function
     end interface
 contains
     subroutine mapper_new(this)
@@ -120,4 +167,61 @@ contains
         class(vtkPolyDataMapper), intent(inout) :: this
         if (c_associated(this%GetInternalHandle())) call visibility_c(this%GetInternalHandle())
     end subroutine
+
+    subroutine scalar_visibility_off(this)
+        class(vtkPolyDataMapper), intent(inout) :: this
+        if (c_associated(this%GetInternalHandle())) call scalar_visibility_off_c(this%GetInternalHandle())
+    end subroutine
+
+    logical function get_scalar_visibility(this) result(value)
+        class(vtkPolyDataMapper), intent(in) :: this
+        value = .false.
+        if (c_associated(this%GetInternalHandle())) value = get_scalar_visibility_c(this%GetInternalHandle()) /= 0_c_int
+    end function
+
+    subroutine set_scalar_mode_to_use_cell_field_data(this)
+        class(vtkPolyDataMapper), intent(inout) :: this
+        if (c_associated(this%GetInternalHandle())) call set_scalar_mode_to_use_cell_field_data_c(this%GetInternalHandle())
+    end subroutine
+
+    integer(ip) function get_scalar_mode(this) result(value)
+        class(vtkPolyDataMapper), intent(in) :: this
+        value = 0_ip
+        if (c_associated(this%GetInternalHandle())) value = int(get_scalar_mode_c(this%GetInternalHandle()), ip)
+    end function
+
+    subroutine get_array_name(this, text)
+        class(vtkPolyDataMapper), intent(in) :: this
+        character(:), allocatable, intent(out) :: text
+        character(kind=c_char), allocatable :: buffer(:)
+        integer(c_int) :: length, i
+
+        allocate(buffer(1))
+        length = get_array_name_c(this%GetInternalHandle(), buffer, 0_c_int)
+        allocate(character(len=length) :: text)
+        if (length < 1) return
+        deallocate(buffer)
+        allocate(buffer(length))
+        length = get_array_name_c(this%GetInternalHandle(), buffer, length)
+        do i = 1, length
+            text(i:i) = buffer(i)
+        end do
+    end subroutine
+
+    subroutine interpolate_scalars_before_mapping_on(this)
+        class(vtkPolyDataMapper), intent(inout) :: this
+        if (c_associated(this%GetInternalHandle())) call interpolate_scalars_before_mapping_on_c(this%GetInternalHandle())
+    end subroutine
+
+    subroutine interpolate_scalars_before_mapping_off(this)
+        class(vtkPolyDataMapper), intent(inout) :: this
+        if (c_associated(this%GetInternalHandle())) call interpolate_scalars_before_mapping_off_c(this%GetInternalHandle())
+    end subroutine
+
+    logical function get_interpolate_scalars_before_mapping(this) result(value)
+        class(vtkPolyDataMapper), intent(in) :: this
+        value = .false.
+        if (c_associated(this%GetInternalHandle())) &
+            value = get_interpolate_scalars_before_mapping_c(this%GetInternalHandle()) /= 0_c_int
+    end function
 end module

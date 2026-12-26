@@ -9,6 +9,7 @@ program test_stream
     use vtkPointData_m, only: vtkPointData
     use vtkCellData_m, only: vtkCellData
     use vtkDataArray_m, only: vtkDataArray
+    use vtkDoubleArray_m, only: vtkDoubleArray
     use vtkDataObject_m, only: FIELD_ASSOCIATION_POINTS
     implicit none
 
@@ -43,6 +44,15 @@ program test_stream
         call prepare_ellipse()
         if (direction == 'rk45') call verify_rk45()
         if (direction == 'rk45_limits') call verify_rk45_limits()
+        stop
+    end if
+
+    if (direction == 'units') then
+        call verify_units()
+        stop
+    end if
+    if (direction == 'vorticity') then
+        call verify_vorticity()
         stop
     end if
 
@@ -113,6 +123,135 @@ program test_stream
     call points%Delete()
     call path%Delete()
 contains
+    ! Uniform flow along x in unit cubes. The cell length is the diagonal, sqrt(3).
+    subroutine verify_units()
+        type(vtkStreamTracer) :: unset
+
+        call unset%SetIntegrationStepUnit(1_ip)
+        call unset%SetComputeVorticity(.true.)
+        if (unset%GetIntegrationStepUnit() /= 0_ip .or. unset%GetComputeVorticity()) error stop 'unset settings'
+        call tracer%New()
+        if (tracer%GetIntegrationStepUnit() /= 2_ip) error stop 'default unit'
+        if (.not. close_to(tracer%GetInitialIntegrationStep(),0.5_rp)) error stop 'default step'
+        if (.not. close_to(tracer%GetMaximumPropagation(),1._rp)) error stop 'default propagation'
+        if (tracer%GetIntegrationDirection() /= 0_ip) error stop 'default direction'
+        call tracer%SetIntegrationDirectionToBackward()
+        if (tracer%GetIntegrationDirection() /= 1_ip) error stop 'backward value'
+        call tracer%SetIntegrationDirectionToBoth()
+        if (tracer%GetIntegrationDirection() /= 2_ip) error stop 'both value'
+        call tracer%SetIntegrationDirectionToForward()
+        if (tracer%GetIntegrationDirection() /= 0_ip) error stop 'forward value'
+
+        call tracer%SetInputData(grid)
+        call grid%Delete()
+        call tracer%SetInputArrayToProcess(0_ip,0_ip,0_ip,FIELD_ASSOCIATION_POINTS,'Velocity')
+        call tracer%SetIntegratorTypeToRungeKutta4()
+        call tracer%SetStartPosition([0.25_rp,0.5_rp,0.5_rp])
+        call tracer%SetInitialIntegrationStep(0.125_rp)
+        call tracer%SetMaximumPropagation(1.25_rp)
+        if (.not. close_to(tracer%GetInitialIntegrationStep(),0.125_rp)) error stop 'step value'
+        if (.not. close_to(tracer%GetMaximumPropagation(),1.25_rp)) error stop 'propagation value'
+        call check_spacing(0.125_rp*sqrt(3._rp))
+        call tracer%SetIntegrationStepUnit(1_ip)
+        if (tracer%GetIntegrationStepUnit() /= 1_ip) error stop 'length unit'
+        call check_spacing(0.125_rp)
+        ! VTK replaces an unknown unit by the cell length
+        call tracer%SetIntegrationStepUnit(7_ip)
+        if (tracer%GetIntegrationStepUnit() /= 2_ip) error stop 'unknown unit'
+        call check_spacing(0.125_rp*sqrt(3._rp))
+        call tracer%Delete()
+        print *, 'STREAM_UNITS_PASS'
+    end subroutine
+
+    subroutine check_spacing(step)
+        real(rp), intent(in) :: step
+        real(rp) :: a(3), b(3)
+        call tracer%Update()
+        call tracer%GetOutput(path)
+        if (path%GetNumberOfPoints() < 4_id) error stop 'spacing points'
+        call path%GetPoints(points)
+        call points%GetPoint(1_id,a,ok)
+        if (.not. ok) error stop 'spacing first'
+        call points%GetPoint(2_id,b,ok)
+        if (.not. ok) error stop 'spacing second'
+        call points%GetPoint(path%GetNumberOfPoints()-1_id,xyz,ok)
+        if (.not. ok) error stop 'spacing end'
+        call points%Delete()
+        call path%Delete()
+        if (abs(b(1)-a(1)-step) > tol) error stop 'step length'
+        ! The propagation is a length in both units
+        if (abs(xyz(1)-1.5_rp) > tol) error stop 'propagation length'
+    end subroutine
+
+    ! Rotation about z with the angular speed 2: the vorticity is (0,0,4). The input
+    ! has an own array with the name Vorticity.
+    subroutine verify_vorticity()
+        type(vtkPointData) :: input_fields
+        type(vtkDoubleArray) :: own
+        integer(id) :: k
+
+        call own%New()
+        call own%SetNumberOfComponents(3_ip)
+        call own%SetName('Vorticity')
+        do k = 0_id, grid%GetNumberOfPoints()-1_id
+            if (own%InsertNextTuple([7._rp,8._rp,9._rp]) /= k) error stop 'own tuple'
+        end do
+        call grid%GetPointData(input_fields)
+        if (input_fields%AddArray(own) < 0) error stop 'own array'
+        call input_fields%Delete()
+        call own%Delete()
+
+        call tracer%New()
+        if (.not. tracer%GetComputeVorticity()) error stop 'default vorticity'
+        call tracer%SetInputData(grid)
+        call grid%Delete()
+        call tracer%SetInputArrayToProcess(0_ip,0_ip,0_ip,FIELD_ASSOCIATION_POINTS,'Velocity')
+        call tracer%SetIntegratorTypeToRungeKutta4()
+        call tracer%SetStartPosition(center+[radius,0._rp,0._rp])
+        call tracer%SetInitialIntegrationStep(0.01_rp)
+        call check_vorticity([0._rp,0._rp,4._rp], 3)
+        call tracer%SetComputeVorticity(.false.)
+        if (tracer%GetComputeVorticity()) error stop 'vorticity off'
+        call check_vorticity([7._rp,8._rp,9._rp], 0)
+        call tracer%SetComputeVorticity(.true.)
+        call check_vorticity([0._rp,0._rp,4._rp], 3)
+        call tracer%Delete()
+        print *, 'STREAM_VORTICITY_PASS'
+    end subroutine
+
+    subroutine check_vorticity(expected, added)
+        real(rp), intent(in) :: expected(3)
+        integer, intent(in) :: added
+        type(vtkDataArray) :: values
+        integer :: k, names
+        integer(ip) :: j
+
+        call tracer%Update()
+        call tracer%GetOutput(path)
+        if (path%GetNumberOfPoints() < 10_id) error stop 'vorticity points'
+        call path%GetPointData(fields)
+        names = 0
+        do k = 0, int(fields%GetNumberOfArrays())-1
+            select case (fields%GetArrayName(int(k,ip)))
+            case ('Rotation','AngularVelocity')
+                names = names+1
+            case ('Vorticity')
+                if (added > 0) names = names+1
+            end select
+        end do
+        if (names /= added) error stop 'vorticity arrays'
+        call fields%GetArray('Vorticity',values)
+        if (values%GetNumberOfTuples() /= path%GetNumberOfPoints()) error stop 'vorticity size'
+        do i = 0_id, values%GetNumberOfTuples()-1_id
+            do j = 0_ip, 2_ip
+                if (abs(values%GetComponent(i,j)-expected(j+1)) > tol*10) error stop 'vorticity value'
+            end do
+        end do
+        call values%Delete()
+        call fields%Delete()
+        call path%Delete()
+    end subroutine
+
     subroutine prepare_ellipse()
         type(vtkStreamTracer) :: unset
         type(vtkPointData) :: input_fields

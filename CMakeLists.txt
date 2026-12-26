@@ -102,6 +102,7 @@ add_library(forvtk SHARED
   src/vtkParallelVectors_bridge.cpp
   src/vtkVortexCore_bridge.cpp
   src/vtkVectorFieldTopology_bridge.cpp
+  src/vtkTubeFilter_bridge.cpp
   src/vtkWarpVector_bridge.cpp
   src/vtkCellDataToPointData_bridge.cpp
   src/vtkProperty_bridge.cpp
@@ -161,6 +162,7 @@ add_library(forvtk_fortran STATIC
   src/vtkParallelVectors_m.f90
   src/vtkVortexCore_m.f90
   src/vtkVectorFieldTopology_m.f90
+  src/vtkTubeFilter_m.f90
   src/vtkWarpVector_m.f90
   src/vtk_parallel_writer_abi_m.f90
   src/vtkXMLPUnstructuredGridWriter_m.f90
@@ -524,12 +526,18 @@ if(FORVTK_BUILD_XML_REGRESSION)
       "PATH=path_list_prepend:$<TARGET_FILE_DIR:pick_pixels>"
       "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
   endforeach()
+  add_executable(test_display "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_display.f90")
+  target_link_libraries(test_display PRIVATE ForVtk::fortran pick_pixels)
+  add_test(NAME pick_display COMMAND test_display)
+  set_property(TEST pick_display PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:pick_pixels>"
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 
   add_executable(test_stream_tracer "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_stream_tracer.f90")
   target_link_libraries(test_stream_tracer PRIVATE ForVtk::fortran)
-  foreach(mode IN ITEMS forward backward multi rot_forward rot_backward both steps stagnation rk45 rk45_limits)
+  foreach(mode IN ITEMS forward backward multi rot_forward rot_backward both steps stagnation rk45 rk45_limits units vorticity)
     set(field uniform)
-    if(mode MATCHES "^rot_")
+    if(mode MATCHES "^rot_|^vorticity$")
       set(field rotation)
     endif()
     add_test(NAME stream_${mode} COMMAND test_stream_tracer
@@ -585,6 +593,18 @@ if(FORVTK_BUILD_XML_REGRESSION)
     set_property(TEST topology_${mode} PROPERTY ENVIRONMENT_MODIFICATION
       "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
   endforeach()
+  add_executable(test_tube_filter "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_tube_filter.f90")
+  target_link_libraries(test_tube_filter PRIVATE ForVtk::fortran)
+  foreach(mode IN ITEMS geometry contract)
+    add_test(NAME tube_${mode} COMMAND test_tube_filter "${mode}")
+    set_property(TEST tube_${mode} PROPERTY ENVIRONMENT_MODIFICATION
+      "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+  endforeach()
+  add_executable(test_display_state "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_display_state.f90")
+  target_link_libraries(test_display_state PRIVATE ForVtk::fortran)
+  add_test(NAME display_state COMMAND test_display_state)
+  set_property(TEST display_state PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
   add_executable(test_feature_edges tests/test_feature_edges.f90)
   target_link_libraries(test_feature_edges PRIVATE ForVtk::fortran)
   set_target_properties(test_feature_edges PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")

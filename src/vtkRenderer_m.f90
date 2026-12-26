@@ -44,6 +44,9 @@ module vtkRenderer_m
         procedure, private :: add
         procedure, private :: add_axes
         generic, public :: AddActor => add, add_axes
+        procedure, private :: remove
+        procedure, private :: remove_axes
+        generic, public :: RemoveActor => remove, remove_axes
         procedure :: SetViewport => set_viewport
         procedure :: GetActiveCamera => get_active_camera
         procedure :: ResetCameraClippingRange => reset_clipping_range
@@ -182,6 +185,10 @@ module vtkRenderer_m
         subroutine reset_clipping_range_c(p) bind(c,name="vtkRenderer_ResetCameraClippingRange")
             import c_ptr
             type(c_ptr), value :: p
+        end subroutine
+        subroutine remove_c(r, a) bind(c, name="vtkRenderer_RemoveActor")
+            import :: c_ptr
+            type(c_ptr), value :: r, a
         end subroutine
     end interface
 contains
@@ -428,5 +435,19 @@ contains
         class(vtkRenderer), intent(inout) :: this
         if (c_associated(this%GetInternalHandle())) &
             call reset_clipping_range_c(this%GetInternalHandle())
+    end subroutine
+
+    subroutine remove(this, actor)
+        class(vtkRenderer), intent(inout) :: this
+        class(vtkActor), intent(in) :: actor
+        if (c_associated(this%GetInternalHandle()) .and. c_associated(actor%GetInternalHandle())) &
+            call remove_c(this%GetInternalHandle(), actor%GetInternalHandle())
+    end subroutine
+
+    subroutine remove_axes(this, actor)
+        class(vtkRenderer), intent(inout) :: this
+        type(vtkAxesActor), intent(in) :: actor
+        if (c_associated(this%GetInternalHandle()) .and. c_associated(actor%GetInternalHandle())) &
+            call remove_c(this%GetInternalHandle(), actor%GetInternalHandle())
     end subroutine
 end module

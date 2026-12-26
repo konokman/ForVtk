@@ -33,10 +33,10 @@ protected:
         vtkDataSet* data = vtkDataSet::GetData(input[0]);
         // VTK reads the first cell without a check. No cells, no topology.
         if (!data || data->GetNumberOfCells() < 1) return 1;
-        if (this->GetMaxNumSteps() < 1 || !(this->GetIntegrationStepSize() > 0.0) ||
+        if (this->GetMaxNumSteps() < 0 || !(this->GetIntegrationStepSize() > 0.0) ||
             !(this->GetSeparatrixDistance() > 0.0) || !std::isfinite(this->GetIntegrationStepSize()) ||
             !std::isfinite(this->GetSeparatrixDistance())) {
-            vtkErrorMacro("MaxNumSteps, IntegrationStepSize and SeparatrixDistance must be positive and finite.");
+            vtkErrorMacro("MaxNumSteps must not be negative. IntegrationStepSize and SeparatrixDistance must be positive and finite.");
             return 0;
         }
         // VTK would use another vector array in place of a missing one.

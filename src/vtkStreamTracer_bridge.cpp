@@ -122,3 +122,31 @@ FV_API double vtkStreamTracer_GetMaximumIntegrationStep(void* p) {
     return p ? static_cast<vtkStreamTracer*>(p)->GetMaximumIntegrationStep() : 0;
 }
 }
+
+extern "C" __declspec(dllexport) double vtkStreamTracer_GetInitialIntegrationStep(void* p) {
+    return p ? static_cast<vtkStreamTracer*>(p)->GetInitialIntegrationStep() : 0;
+}
+
+extern "C" __declspec(dllexport) double vtkStreamTracer_GetMaximumPropagation(void* p) {
+    return p ? static_cast<vtkStreamTracer*>(p)->GetMaximumPropagation() : 0;
+}
+
+extern "C" __declspec(dllexport) int vtkStreamTracer_GetIntegrationDirection(void* p) {
+    return p ? static_cast<vtkStreamTracer*>(p)->GetIntegrationDirection() : 0;
+}
+
+extern "C" __declspec(dllexport) void vtkStreamTracer_SetIntegrationStepUnit(void* p, int value) {
+    if (p) static_cast<vtkStreamTracer*>(p)->SetIntegrationStepUnit(value);
+}
+
+extern "C" __declspec(dllexport) int vtkStreamTracer_GetIntegrationStepUnit(void* p) {
+    return p ? static_cast<vtkStreamTracer*>(p)->GetIntegrationStepUnit() : 0;
+}
+
+extern "C" __declspec(dllexport) void vtkStreamTracer_SetComputeVorticity(void* p, int value) {
+    if (p) static_cast<vtkStreamTracer*>(p)->SetComputeVorticity(value != 0);
+}
+
+extern "C" __declspec(dllexport) int vtkStreamTracer_GetComputeVorticity(void* p) {
+    return p && static_cast<vtkStreamTracer*>(p)->GetComputeVorticity() ? 1 : 0;
+}
