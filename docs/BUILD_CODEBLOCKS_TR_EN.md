@@ -4,7 +4,7 @@
 
 ### Requirements
 
-Validated baseline: Windows 10 x64, Code::Blocks 25.03, GNU Fortran 15.2.0 (x86_64-w64-mingw32), Visual Studio 2022 C++ tools (v143), MSBuild, and MSVC-built VTK 9.6. For v0.1.10-beta, the build scripts and `nogui` runs were repeated on Windows Server 2025 with GNU Fortran 16.2.0; the IDE itself was not. Install GNU `gfortran`, `make`, `ar`, `dlltool` and the GNU runtime. Install VTK headers, import libraries and runtime DLLs separately. CMake and Intel ifx are not required for this route. Configure Code::Blocks' GNU Fortran Compiler profile with the GNU installation directory and tools.
+Validated baseline: Windows 10 x64, Code::Blocks 25.03, GNU Fortran 15.2.0 (x86_64-w64-mingw32), Visual Studio 2022 C++ tools (v143), MSBuild, and MSVC-built VTK 9.6. For v0.1.11-beta, the build scripts and `nogui` runs were repeated on Windows Server 2025 with GNU Fortran 16.2.0; the IDE itself was not. Install GNU `gfortran`, `make`, `ar`, `dlltool` and the GNU runtime. Install VTK headers, import libraries and runtime DLLs separately. CMake and Intel ifx are not required for this route. Configure Code::Blocks' GNU Fortran Compiler profile with the GNU installation directory and tools.
 
 The C++ bridge is built by MSVC using the existing Visual Studio C++ project. GNU Fortran calls its C ABI through a GNU import library generated with dlltool. Do not link GNU C++ directly against MSVC VTK C++ libraries. Intel and GNU module files and static Fortran libraries are not interchangeable.
 
@@ -40,7 +40,7 @@ Expected data markers: TUTORIAL_VTU_DATA_PASS (81/128), VTP (12/7), VTR/VTS/VTI 
 
 ### Gereksinimler
 
-Doğrulanan ortam: Windows 10 x64, Code::Blocks 25.03, GNU Fortran 15.2.0 (x86_64-w64-mingw32), Visual Studio 2022 C++ araçları (v143), MSBuild ve MSVC ile derlenmiş VTK 9.6. v0.1.10-beta için derleme betikleri ve `nogui` koşuları Windows Server 2025 üzerinde GNU Fortran 16.2.0 ile yinelenmiştir; IDE içinden koşu yinelenmemiştir. GNU `gfortran`, `make`, `ar`, `dlltool` ve çalışma zamanı bileşenlerini kurun. VTK başlıklarını, import library ve DLL dosyalarını ayrıca edinin. Bu yol için CMake ve Intel ifx gerekmez. Code::Blocks GNU Fortran Compiler profilinde GNU kurulum dizinini ve araçlarını tanımlayın.
+Doğrulanan ortam: Windows 10 x64, Code::Blocks 25.03, GNU Fortran 15.2.0 (x86_64-w64-mingw32), Visual Studio 2022 C++ araçları (v143), MSBuild ve MSVC ile derlenmiş VTK 9.6. v0.1.11-beta için derleme betikleri ve `nogui` koşuları Windows Server 2025 üzerinde GNU Fortran 16.2.0 ile yinelenmiştir; IDE içinden koşu yinelenmemiştir. GNU `gfortran`, `make`, `ar`, `dlltool` ve çalışma zamanı bileşenlerini kurun. VTK başlıklarını, import library ve DLL dosyalarını ayrıca edinin. Bu yol için CMake ve Intel ifx gerekmez. Code::Blocks GNU Fortran Compiler profilinde GNU kurulum dizinini ve araçlarını tanımlayın.
 
 C++ köprüsü mevcut Visual Studio C++ projesi üzerinden MSVC ile derlenir. GNU Fortran, dlltool ile oluşturulan GNU import library üzerinden C ABI'yi kullanır. GNU C++ ile MSVC VTK C++ kütüphanelerini doğrudan bağlamayın. Intel ve GNU Fortran modül dosyaları ve statik Fortran kütüphaneleri birbirinin yerine kullanılamaz.
 

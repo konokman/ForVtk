@@ -1,5 +1,11 @@
 # Changelog / Değişiklik günlüğü
 
+## v0.1.11-beta
+
+- Vector field analysis, evenly spaced streamlines, tubes, and scene, mapper and scalar bar controls. The ABI policy requires a clean rebuild of Fortran code with each new SDK.
+- Vektör alanı analizi, eşit aralıklı akım çizgileri, tüpler ve sahne, eşleyici ve renk çubuğu ayarları. ABI politikası, her yeni SDK ile Fortran kodunun temiz olarak yeniden derlenmesini gerektirir.
+- [Release notes / Sürüm notları](docs/RELEASE_NOTES_v0.1.11-beta.md)
+
 ## v0.1.10-beta
 
 - Transient mesh updates, mixed connectivity, adaptive stream tracing, stream surfaces and separate compiler-specific SDKs.

@@ -8,6 +8,7 @@ Run from the source root. / Kaynak kökünden çalıştırın.
 |---|---|
 | `example_streamlines` | [source](../examples/example_streamlines.f90) |
 | `example_stream_surface` | [source](../examples/example_stream_surface.f90) |
+| `example_vortex_core` | [source](../examples/example_vortex_core.f90) |
 | `example_inverted_cells` | [source](../examples/example_inverted_cells.f90) |
 | `example_warp_vector` | [`example_warp_vector.f90`](../examples/example_warp_vector.f90) |
 | `example_vtu_to_stl` | [`example_vtu_to_stl.f90`](../examples/example_vtu_to_stl.f90) |
@@ -106,3 +107,27 @@ Sıcaklık için 1, basınç için 2 seçin. `--check` seçeneği dört noktadak
 sekiz değeri pencere açmadan doğrular.
 
 `ctest --test-dir check-core -C Release -V -R "^test_scalar_bar_fields$"`
+
+## Scene control / Sahne yönetimi
+
+Move the scalar bar, hide it for a time, or remove it from the scene. `bar` and
+`renderer` are the objects of `example_scalar_bar`. Render the window again to
+see the change.
+
+Renk çubuğunu taşıyın, geçici olarak gizleyin veya sahneden kaldırın. `bar` ve
+`renderer`, `example_scalar_bar` içindeki nesnelerdir. Değişikliği görmek için
+pencereyi yeniden çizdirin.
+
+```fortran
+call bar%SetOrientationToHorizontal()
+call bar%SetPosition([0.2_rp, 0.05_rp])
+call bar%SetWidth(0.6_rp)
+call bar%SetHeight(0.12_rp)
+call bar%SetVisibility(.false.)
+call bar%SetVisibility(.true.)
+call renderer%RemoveActor2D(bar)
+```
+
+See the [method notes](CLASS_METHOD_MATRIX_TR_EN.md#method-notes--metot-notları)
+for the limits of `RemoveActor2D` and `GetLookupTable`. / Sınırlar için metot
+notlarına bakın.

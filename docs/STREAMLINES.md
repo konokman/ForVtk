@@ -34,6 +34,36 @@ These classes read point vectors with three components. An invalid setting gives
 | `vtkVortexCore` | Vortex core lines with vortex criteria as point arrays. / Girdap çekirdeği çizgileri ve nokta dizisi olarak girdap ölçütleri. |
 | `vtkVectorFieldTopology` | `GetOutput(data, port)`: 0 critical points, 1 separating lines, 2 separating surfaces (`SetComputeSurfaces`). `SetMaxNumSteps(0)` gives the critical points only. / 0 kritik noktalar, 1 ayırıcı çizgiler, 2 ayırıcı yüzeyler (`SetComputeSurfaces`). `SetMaxNumSteps(0)` yalnız kritik noktaları verir. |
 
+The following code finds the critical points, the separating lines and the vortex core lines of the array `Velocity`. `grid` is a `vtkUnstructuredGrid` with 3D cells. / Aşağıdaki kod `Velocity` dizisinin kritik noktalarını, ayırıcı çizgilerini ve girdap çekirdeği çizgilerini bulur. `grid`, 3B hücreli bir `vtkUnstructuredGrid` nesnesidir.
+
+```fortran
+type(vtkVectorFieldTopology) :: topology
+type(vtkVortexCore) :: core
+type(vtkPolyData) :: critical_points, separating_lines, core_lines
+
+call topology%New()
+call topology%SetInputData(grid)
+call topology%SetInputArrayToProcess(0_ip, 0_ip, 0_ip, FIELD_ASSOCIATION_POINTS, 'Velocity')
+call topology%SetIntegrationStepSize(0.25_rp)
+call topology%Update()
+call topology%GetOutput(critical_points, 0_ip)
+call topology%GetOutput(separating_lines, 1_ip)
+
+call core%New()
+call core%SetInputData(grid)
+call core%SetInputArrayToProcess(0_ip, 0_ip, 0_ip, FIELD_ASSOCIATION_POINTS, 'Velocity')
+call core%Update()
+call core%GetOutput(core_lines)
+```
+
+[`example_vortex_core`](../examples/example_vortex_core.f90) writes the core lines as tubes: / çekirdek çizgilerini tüp olarak yazar:
+
+```powershell
+example_vortex_core tests/data/vector_core.vtu vortex_core.vtp
+```
+
+The regression tests contain complete programs with known results: / Bilinen sonuçlu tam programlar regresyon testlerindedir: [`test_vector_field_topology`](../tests/test_vector_field_topology.f90), [`test_vortex_core`](../tests/test_vortex_core.f90), [`test_parallel_vectors`](../tests/test_parallel_vectors.f90), [`test_evenly_spaced_streamlines`](../tests/test_evenly_spaced_streamlines.f90), [`test_tube_filter`](../tests/test_tube_filter.f90).
+
 ### Limits of VTK 9.6 / VTK 9.6 kaynaklı sınırlar
 
 These limits come from the VTK algorithms and also apply in C++. / Bu sınırlar VTK algoritmalarından gelir, C++ kullanımında da geçerlidir.

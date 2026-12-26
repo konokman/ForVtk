@@ -4,11 +4,11 @@
 
 [English](../README.md) | Türkçe
 
-# ForVtk v0.1.10-beta
+# ForVtk v0.1.11-beta
 
 ForVtk, VTK 9.6 (Visualization Toolkit) için nesne yönelimli Fortran bağları sunarak bilimsel görselleştirme, ağ işleme ve sayısal veri analizinin doğrudan Fortran üzerinden gerçekleştirilmesini sağlar.
 
-[Sürüm notları](RELEASE_NOTES_v0.1.10-beta.md) · [Doğrulama](VALIDATION.md)
+[Sürüm notları](RELEASE_NOTES_v0.1.11-beta.md) · [Doğrulama](VALIDATION.md)
 
 ## VTK Hakkında
 
@@ -32,6 +32,8 @@ Nightly API referansı, doğrulanan VTK 9.6 sürümünden farklılık gösterebi
 - Düz ve gradyan arka plan, threshold, yansıma ve 2B/3B eksenler. Bkz. [arka plan](BACKGROUND.md), [threshold](THRESHOLD.md), [yansıma](REFLECTION.md) ve [eksenler](AXIS.md).
 - STL ve PLY okuma/yazma, OBJ okuma ve VTP dönüşümü, yüzey normalleri ve kenar sınıflandırması.
 - Akım çizgileri (RK2/RK4/RK45, çift yön), akım yüzeyleri ve zamana bağlı ağ güncelleme desteği. [Akım çizgileri ve yüzeyleri](STREAMLINES.md).
+- Vektör alanı analizi: kritik noktalar ve ayırıcı çizgiler, girdap çekirdeği çizgileri, paralel vektörler ve eşit aralıklı akım çizgileri; çizgilerin çevresinde tüpler. Bkz. [akım çizgileri](STREAMLINES.md#vector-field-analysis--vektör-alanı-analizi).
+- Sahne yönetimi: aktör kaldırma, gösterme ve gizleme; renk çubuğunun konum, boyut ve metin ayarları.
 - Bu sürümün yayın adayı doğrulaması: [doğrulama](VALIDATION.md).
 
 
@@ -78,7 +80,7 @@ $env:Path = "$PWD\sdk\bin;C:\Program Files (x86)\VTK\bin;" + $env:Path
 
 ### Ayrı Release SDK kurulumları
 
-Her derleyici için ayrı bir derleme dizini ve boş bir kurulum dizini kullanın. [Ninja SDK kılavuzu](SDK.md) MSVC ile derlenmiş VTK üzerinde ifx ve GNU Fortran kullanımını gösterir. Yukarıdaki Visual Studio örneği ifx kullanır. Fortran tüketicisinin derleyici kimliği ve sürümü `lib/cmake/ForVtk/ForVtkSDK.txt` kaydıyla eşleşmelidir.
+Her derleyici için ayrı bir derleme dizini ve boş bir kurulum dizini kullanın. [Ninja SDK kılavuzu](SDK.md) MSVC ile derlenmiş VTK üzerinde ifx ve GNU Fortran kullanımını gösterir. Yukarıdaki Visual Studio örneği ifx kullanır. Fortran tüketicisinin derleyici kimliği ve sürümü `lib/cmake/ForVtk/ForVtkSDK.txt` kaydıyla eşleşmelidir. SDK sürümünü değiştirdiğinizde Fortran kodunuzu temiz olarak yeniden derleyin. Bkz. [ABI politikası](ABI_POLICY.md).
 
 ## Kapsam
 
