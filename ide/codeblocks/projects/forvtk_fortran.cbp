@@ -142,6 +142,8 @@
     <Unit filename="../../../src/vtkParallelVectors_m.f90" />
     <Unit filename="../../../src/vtkVortexCore_m.f90" />
     <Unit filename="../../../src/vtkVectorFieldTopology_m.f90" />
+    <Unit filename="../../../src/ForVtkTemporalSource_m.f90" />
+    <Unit filename="../../../src/vtkParticlePathFilter_m.f90" />
     <Unit filename="../../../src/vtkTubeFilter_m.f90" />
     <Unit filename="../../../src/vtkPointPicker_m.f90" />
     <Unit filename="../../../src/vtkCellPicker_m.f90" />

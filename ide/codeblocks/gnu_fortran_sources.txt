@@ -128,6 +128,8 @@ vtkEvenlySpacedStreamlines2D_m.f90
 vtkParallelVectors_m.f90
 vtkVortexCore_m.f90
 vtkVectorFieldTopology_m.f90
+ForVtkTemporalSource_m.f90
+vtkParticlePathFilter_m.f90
 vtkTubeFilter_m.f90
 vtkPointPicker_m.f90
 vtkCellPicker_m.f90

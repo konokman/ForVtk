@@ -88,6 +88,76 @@ VTK offers more here. These parts are not bound yet. / VTK burada daha fazlasın
 
 ForVtk stops with a VTK error where the input would make VTK 9.6 crash or return a wrong result without a message. / ForVtk, VTK 9.6'yı çökertecek veya uyarısız yanlış sonuç verdirecek girdilerde VTK hatasıyla durur.
 
+## Pathlines from time steps in memory / Bellekteki zaman adımlarından yörünge çizgileri
+
+`vtkParticlePathFilter` follows particles through a flow that changes with time. A streamline from `vtkStreamTracer` belongs to one instant; in unsteady flow the two are different.
+
+`ForVtkTemporalSource` gives the time steps to the filter. **It is a ForVtk helper. VTK has no class with this name.** It keeps one fixed mesh and one velocity field for each time step in memory. No VTU or PVD file is needed.
+
+`vtkParticlePathFilter`, parçacıkları zamanla değişen akışta izler. `vtkStreamTracer` akım çizgisi tek bir ana aittir; zamana bağlı akışta ikisi farklıdır.
+
+`ForVtkTemporalSource`, zaman adımlarını filtreye sunar. **ForVtk'ye özgü yardımcı bir sınıftır. VTK'da bu adda bir sınıf yoktur.** Bellekte bir sabit ağ ve her zaman adımı için bir hız alanı tutar. VTU veya PVD dosyası gerekmez.
+
+```fortran
+call source%New()
+call source%SetMesh(grid)
+do step = 1, steps
+    ! ... the solver computes time and velocity(3,points)
+    call source%AddTimeStep(time, velocity)
+end do
+call path%New()
+call path%ForVtkSetInputSource(source)
+call path%SetInputData(1_ip, seeds)
+call path%UpdateTimeStep(time)
+call path%GetOutput(lines)
+```
+
+### Data and memory / Veri ve bellek
+
+- `SetMesh` copies points and cells once. All time steps share them. The mesh and the source of a filter cannot be replaced; use new objects.
+- `AddTimeStep` copies the velocity. The solver can change its array after the call. VTK gets a separate data object for each time step.
+- Source, filter, seeds and output can be deleted in any order. All time steps stay in memory until the source and its filters are deleted.
+- `SetMesh` noktaları ve hücreleri bir kez kopyalar. Tüm zaman adımları bunları paylaşır. Ağ ve filtrenin kaynağı değiştirilemez; yeni nesne kullanın.
+- `AddTimeStep` hızı kopyalar. Çözücü, çağrıdan sonra kendi dizisini değiştirebilir. VTK her zaman adımı için ayrı bir veri nesnesi alır.
+- Kaynak, filtre, tohumlar ve çıktı istenen sırayla silinebilir. Tüm zaman adımları, kaynak ve filtreleri silinene kadar bellekte kalır.
+
+| 1,000,000 points, 970,299 hexahedra / nokta, altı yüzlü | Calculated / Hesap | Measured / Ölçüm |
+|---|---|---|
+| Each time step / Her zaman adımı | 24.0 MB | 24.05 MB |
+| `SetMesh`: points, cells, search structure / noktalar, hücreler, arama yapısı | - | 174.5 MB |
+
+Measured as private memory of a Windows process with 20 time steps (1 MB = 10^6 bytes). / 20 zaman adımlı bir Windows sürecinin özel belleği olarak ölçüldü.
+
+### Time values / Zaman değerleri
+
+| Call / Çağrı | Result / Sonuç |
+|---|---|
+| `AddTimeStep`: repeated, earlier, NaN or infinite time; wrong array size / yinelenen, daha erken, NaN veya sonsuz zaman; yanlış dizi boyutu | Refused, nothing changes. `ok` is false; without `ok` the program stops. / Reddedilir, hiçbir şey değişmez. `ok` yanlış olur; `ok` yoksa program durur. |
+| `UpdateTimeStep` between two steps / iki adım arasında | The paths end at the earlier step. / Yörüngeler önceki adımda biter. |
+| Before the first step / İlk adımdan önce | Only the start points. / Yalnız başlangıç noktaları. |
+| After the last step / Son adımdan sonra | The paths end at the last step; no extrapolation. / Yörüngeler son adımda biter; dışdeğerleme yapılmaz. |
+| NaN or infinity / NaN veya sonsuz | Refused, the output does not change. / Reddedilir, çıktı değişmez. |
+
+An earlier time than in the last call is allowed. The filter then repeats the **forward** tracking from the first step. This is not tracking backward in time, which the filter cannot do. A new time step also starts the tracking again.
+
+Son çağrıdakinden daha erken bir zaman istenebilir. Filtre bu durumda **ileri** izlemeyi ilk adımdan yineler. Bu, zamanda geriye doğru izleme değildir; filtre bunu yapamaz. Yeni bir zaman adımı eklendiğinde de izleme baştan başlar.
+
+### Accuracy and limits / Doğruluk ve sınırlar
+
+- VTK interpolates the velocity linearly between two time steps and makes two Runge-Kutta 4 steps in each interval. The accuracy depends on the size of the time steps, see the table below. / VTK, hızı iki zaman adımı arasında doğrusal ara değerler ve her aralıkta iki Runge-Kutta 4 adımı atar. Doğruluk zaman adımlarının büyüklüğüne bağlıdır; aşağıdaki tabloya bakın.
+- A path has one point for each time step. It ends at the last step inside the mesh, or when the velocity becomes zero. A seed outside the mesh gives no path; equal seeds give one. / Yörüngede her zaman adımı için bir nokta vardır. Yörünge ağ içindeki son adımda veya hız sıfır olunca biter. Ağ dışındaki tohum yörünge vermez; eşit tohumlar tek yörünge verir.
+- ForVtk corrects two VTK 9.6 results: wrong cell points when one path has a single point and another has more, and mixed paths with threads. The filter therefore runs in one thread. This is a setting of the filter object; other filters and the thread settings of VTK do not change. / ForVtk iki VTK 9.6 sonucunu düzeltir: bir yörünge tek, diğeri çok noktalı olduğunda yanlış hücre noktaları ve iş parçacıklarıyla karışan yörüngeler. Bu nedenle filtre tek iş parçacığında çalışır. Bu, filtre nesnesinin ayarıdır; diğer filtreler ve VTK iş parçacığı ayarları değişmez.
+- Not available: moving meshes, changing topology, streaklines, tracking while the solver runs with only two steps in memory. / Henüz yok: hareketli ağ, değişen topoloji, iz çizgileri, çözücü çalışırken bellekte yalnız iki adımla izleme.
+
+| Measured distance from the exact end point / Kesin uç noktaya ölçülen uzaklık | Time steps / Zaman adımı | Error / Hata |
+|---|---|---|
+| Velocity cos(t), time 0 to 1.2, path length 0.93 / Hız cos(t), zaman 0-1,2, yol uzunluğu 0,93 | 4, 8, 128 | 7.0e-3, 1.7e-3, 6.9e-6 |
+| Steady rotation, radius 1, angle 6 rad / Durağan dönme, yarıçap 1, açı 6 rad | 6, 12, 96 | 3.1e-3, 2.0e-4, 5.3e-8 |
+
+Half the time step gives about a quarter of the interpolation error. A velocity that is linear in time has no interpolation error, also with unequal time steps. Compare two step sizes to check your own data.
+
+Zaman adımı yarıya inince ara değerleme hatası yaklaşık dörtte bire iner. Zamanda doğrusal değişen hızda, eşit olmayan adımlarda da ara değerleme hatası oluşmaz. Kendi verinizi iki farklı adım büyüklüğüyle karşılaştırarak denetleyin.
+
 ## Tubes and tracer output / Tüpler ve izleyici çıktısı
 
 `vtkTubeFilter` puts a tube around each line of a `vtkPolyData`, for example the output of `vtkStreamTracer`. Use `SetRadius` and `SetNumberOfSides`, and `CappingOn` to close the ends. `SetVaryRadiusToVaryRadiusByScalar` scales the radius from `Radius` to `Radius*RadiusFactor` over the scalar range. `SetVaryRadiusToVaryRadiusByAbsoluteScalar` uses the scalar as the radius. Choose the point array with `SetInputArrayToProcess`.

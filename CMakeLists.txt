@@ -103,6 +103,8 @@ add_library(forvtk SHARED
   src/vtkParallelVectors_bridge.cpp
   src/vtkVortexCore_bridge.cpp
   src/vtkVectorFieldTopology_bridge.cpp
+  src/ForVtkTemporalSource_bridge.cpp
+  src/vtkParticlePathFilter_bridge.cpp
   src/vtkTubeFilter_bridge.cpp
   src/vtkWarpVector_bridge.cpp
   src/vtkCellDataToPointData_bridge.cpp
@@ -163,6 +165,8 @@ add_library(forvtk_fortran STATIC
   src/vtkParallelVectors_m.f90
   src/vtkVortexCore_m.f90
   src/vtkVectorFieldTopology_m.f90
+  src/ForVtkTemporalSource_m.f90
+  src/vtkParticlePathFilter_m.f90
   src/vtkTubeFilter_m.f90
   src/vtkWarpVector_m.f90
   src/vtk_parallel_writer_abi_m.f90
@@ -618,6 +622,17 @@ if(FORVTK_BUILD_XML_REGRESSION)
     set_property(TEST gradient_${mode} PROPERTY ENVIRONMENT_MODIFICATION
       "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
   endforeach()
+  add_executable(test_particle_paths "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_particle_paths.f90")
+  target_link_libraries(test_particle_paths PRIVATE ForVtk::fortran)
+  foreach(mode IN ITEMS analytic requests ownership limits)
+    add_test(NAME particle_paths_${mode} COMMAND test_particle_paths "${mode}")
+    set_property(TEST particle_paths_${mode} PROPERTY ENVIRONMENT_MODIFICATION
+      "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+  endforeach()
+  add_test(NAME particle_paths_threads COMMAND test_particle_paths limits)
+  set_property(TEST particle_paths_threads PROPERTY ENVIRONMENT "VTK_SMP_BACKEND_IN_USE=STDThread" "VTK_SMP_MAX_THREADS=4")
+  set_property(TEST particle_paths_threads PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
   add_executable(test_polydata_lines "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_polydata_lines.f90")
   target_link_libraries(test_polydata_lines PRIVATE ForVtk::fortran)
   add_test(NAME polydata_lines COMMAND test_polydata_lines polydata_lines.vtp)
