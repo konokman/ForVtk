@@ -93,6 +93,7 @@
     <ClCompile Include="..\..\..\src\vtkPointPicker_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkCellPicker_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkTextActor_bridge.cpp" />
+    <ClCompile Include="..\..\..\src\vtkCoordinate_bridge.cpp" />
     <ClCompile Include="..\..\..\src\ForVtkMouseInteractor_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkFeatureEdges_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkStringArray_bridge.cpp" />

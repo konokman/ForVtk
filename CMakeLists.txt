@@ -54,6 +54,7 @@ add_library(forvtk SHARED
   src/vtkCellPicker_bridge.cpp
   src/vtkPointPicker_bridge.cpp
   src/vtkTextActor_bridge.cpp
+  src/vtkCoordinate_bridge.cpp
   src/ForVtkMouseInteractor_bridge.cpp
   src/vtkScalarBarActor_bridge.cpp
   src/vtkLookupTable_bridge.cpp
@@ -222,6 +223,7 @@ add_library(forvtk_fortran STATIC
   src/vtkCutter_m.f90
   src/vtkCamera_m.f90
   src/vtkTextProperty_m.f90
+  src/vtkCoordinate_m.f90
   src/vtkCubeAxesActor_m.f90
   src/vtkPolarAxesActor_m.f90
   src/vtkAxisActor2D_m.f90

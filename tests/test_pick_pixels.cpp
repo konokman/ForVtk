@@ -70,6 +70,13 @@ API int fv_reference_count(void* p) {
     return static_cast<vtkObjectBase*>(p)->GetReferenceCount();
 }
 
+// Test only. Set the text scale mode when mode is not negative and return it.
+API int fv_text_scale_mode(void* p, int mode) {
+    auto* text = static_cast<vtkTextActor*>(p);
+    if (mode >= 0) text->SetTextScaleMode(mode);
+    return text->GetTextScaleMode();
+}
+
 // Test only. Give the bar a color class that is not a vtkLookupTable.
 API void fv_set_color_function(void* bar) {
     vtkNew<vtkColorTransferFunction> colors;

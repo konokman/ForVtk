@@ -1,12 +1,14 @@
-! Scene membership and references of the 2D actors and of the legend table.
+! Scene membership and references of the 2D actors, the legend table and the text position.
 ! No render window is created.
 program test_display_objects
     use iso_c_binding, only: c_ptr, c_int, c_associated
     use vtk_precision_m, only: ip, rp
     use vtkAxisActor2D_m, only: vtkAxisActor2D
+    use vtkCoordinate_m, only: vtkCoordinate
     use vtkLookupTable_m, only: vtkLookupTable
     use vtkRenderer_m, only: vtkRenderer
     use vtkScalarBarActor_m, only: vtkScalarBarActor
+    use vtkTextActor_m, only: vtkTextActor
     implicit none
 
     interface
@@ -29,11 +31,18 @@ program test_display_objects
             import :: c_ptr
             type(c_ptr), value :: bar
         end subroutine
+        function text_scale_mode_c(text, mode) bind(c, name="fv_text_scale_mode") result(current)
+            import :: c_ptr, c_int
+            type(c_ptr), value :: text
+            integer(c_int), value :: mode
+            integer(c_int) :: current
+        end function
     end interface
 
     call check_remove()
     call check_lifetime()
     call check_table()
+    call check_text()
     print *, 'DISPLAY_OBJECTS_PASS'
 contains
     subroutine expect(object, references, what)
@@ -178,5 +187,62 @@ contains
         call expect(t,1,'last reference')
         call found%SetNumberOfTableValues(2_ip)
         call found%Delete()
+    end subroutine
+
+    subroutine check_text()
+        type(vtkTextActor) :: text, unset
+        type(vtkCoordinate) :: position, again, own
+        real(rp) :: value(3)
+        type(c_ptr) :: p
+
+        call own%SetCoordinateSystemToNormalizedViewport()
+        call own%SetValue([1._rp,2._rp,3._rp])
+        call own%GetValue(value)
+        if (any(value /= 0._rp) .or. own%GetCoordinateSystem() /= 0_ip) error stop 'unset coordinate'
+        call own%New()
+        if (own%GetCoordinateSystem() /= 6_ip) error stop 'default system'
+        call own%SetValue([0.25_rp,-2._rp,3._rp])
+        call own%GetValue(value)
+        if (any(abs(value-[0.25_rp,-2._rp,3._rp]) > 1.e-6_rp)) error stop 'value'
+
+        ! The previous object is released, also when the result is empty.
+        call unset%SetTextScaleModeToNone()
+        call unset%GetPositionCoordinate(own)
+        if (c_associated(own%GetInternalHandle())) error stop 'coordinate of an unset text'
+
+        call text%New()
+        call text%GetPositionCoordinate(position)
+        p = position%GetInternalHandle()
+        ! VTK keeps two references: the position and the reference of the second corner.
+        call expect(p,3,'position')
+        if (position%GetCoordinateSystem() /= 2_ip) error stop 'default text system'
+        call text%GetPositionCoordinate(again)
+        if (.not. c_associated(again%GetInternalHandle(),p)) error stop 'another coordinate'
+        call expect(p,4,'two variables')
+        call text%GetPositionCoordinate(again)
+        call expect(p,4,'returned twice')
+
+        ! Both variables show the coordinate of the actor.
+        call position%SetCoordinateSystemToNormalizedViewport()
+        call position%SetValue([0.5_rp,0.75_rp,0._rp])
+        call again%GetValue(value)
+        if (again%GetCoordinateSystem() /= 3_ip .or. any(abs(value-[0.5_rp,0.75_rp,0._rp]) > 1.e-6_rp)) &
+            error stop 'copied coordinate'
+        call text%SetDisplayPosition(12_ip,34_ip)
+        call position%GetValue(value)
+        if (position%GetCoordinateSystem() /= 0_ip .or. any(abs(value-[12._rp,34._rp,0._rp]) > 1.e-6_rp)) &
+            error stop 'display position'
+
+        if (text_scale_mode_c(text%GetInternalHandle(),2_c_int) /= 2_c_int) error stop 'viewport scale mode'
+        call text%SetTextScaleModeToNone()
+        if (text_scale_mode_c(text%GetInternalHandle(),-1_c_int) /= 0_c_int) error stop 'scale mode'
+
+        ! The coordinate outlives the actor.
+        call again%Delete()
+        call text%Delete()
+        call expect(p,1,'last reference')
+        call position%GetValue(value)
+        if (abs(value(2)-34._rp) > 1.e-6_rp) error stop 'coordinate lifetime'
+        call position%Delete()
     end subroutine
 end program

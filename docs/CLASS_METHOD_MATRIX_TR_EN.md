@@ -23,7 +23,8 @@ Mevcut type-bound bildirim envanterinden çıkarılan kullanıcıya yönelik isi
 | `vtkPointPicker` | `vtkPointPicker_m.f90` | `New`, `SetTolerance`, `Pick`, `GetPointId`, `GetPickPosition`, `GetActor` |
 | `vtkStreamSurface` | `vtkStreamSurface_m.f90` | `New`, `SetUseIterativeSeeding`, `GetUseIterativeSeeding`, `Update` |
 | `vtkStreamTracer` | `vtkStreamTracer_m.f90` | `New`, `SetInputData`, `SetInputArrayToProcess`, `SetMaximumPropagation`, `SetSourceData`, `Update`, `GetOutput`, `SetStartPosition`, `SetInitialIntegrationStep`, `SetIntegrationDirectionToForward`, `SetIntegrationDirectionToBackward`, `SetIntegratorTypeToRungeKutta4`, `SetIntegrationDirectionToBoth`, `SetMaximumNumberOfSteps`, `GetMaximumNumberOfSteps`, `SetTerminalSpeed`, `GetTerminalSpeed`, `SetIntegratorTypeToRungeKutta2`, `SetIntegratorTypeToRungeKutta45`, `GetIntegratorType`, `SetMaximumError`, `GetMaximumError`, `SetMinimumIntegrationStep`, `GetMinimumIntegrationStep`, `SetMaximumIntegrationStep`, `GetMaximumIntegrationStep`, `GetInitialIntegrationStep`, `GetMaximumPropagation`, `GetIntegrationDirection`, `SetIntegrationStepUnit`, `GetIntegrationStepUnit`, `SetComputeVorticity`, `GetComputeVorticity` |
-| `vtkTextActor` | `vtkTextActor_m.f90` | `New`, `SetInput`, `SetDisplayPosition`, `GetTextProperty`, `ForVtkAddToRenderer` |
+| `vtkCoordinate` | `vtkCoordinate_m.f90` | `New`, `SetCoordinateSystemToNormalizedViewport`, `GetCoordinateSystem`, `SetValue`, `GetValue` |
+| `vtkTextActor` | `vtkTextActor_m.f90` | `New`, `SetInput`, `SetDisplayPosition`, `GetTextProperty`, `GetPositionCoordinate`, `SetTextScaleModeToNone`, `ForVtkAddToRenderer` |
 | `vtkUnsignedCharArray` | `vtkUnsignedCharArray_m.f90` | `New`, `SetName`, `SetNumberOfTuples`, `SetValue`, `GetValue` |
 | `vtkDataSetSurfaceFilter` | `vtkDataSetSurfaceFilter_m.f90` | `New`, `SetInputData`, `Update`, `GetOutput` |
 | `vtkTriangleFilter` | `vtkTriangleFilter_m.f90` | `New`, `SetInputData`, `Update`, `GetOutput` |
@@ -125,6 +126,21 @@ The method accepts `vtkScalarBarActor` and `vtkAxisActor2D`, the same classes as
 VTK, `RemoveActor2D` metodunu 9.5 sürümünden beri kullanımdan kaldırılacak (deprecated) olarak işaretler ve `RemoveViewProp` önerir. Metot VTK 9.6'da çalışır, sonraki bir VTK sürümünde kaldırılabilir. ForVtk, VTK adını korur ve asıl metodu çağırır; çünkü `RemoveViewProp` tek başına, sahnenin ayrı 2B aktör listesinde tuttuğu başvuruyu bırakmaz. ForVtk `RemoveViewProp` metodunu bağlamaz.
 
 Metot, `AddActor2D` ile aynı sınıfları kabul eder: `vtkScalarBarActor` ve `vtkAxisActor2D`. Sahnede olmayan bir aktörü kaldırmanın veya kaldırmayı tekrarlamanın etkisi yoktur. Değişkeniniz aktörü gösterdiği sürece aktör geçerli kalır.
+
+### `vtkTextActor` `GetPositionCoordinate`
+
+Use it to place a text relative to the renderer, so that it keeps its place when the window size changes. Set the coordinate system first, then the value.
+
+Metni sahneye göre konumlandırmak için kullanın; pencere boyutu değişince metin yerini korur. Önce koordinat sistemini, sonra değeri verin.
+
+```fortran
+call text%GetPositionCoordinate(position)
+call position%SetCoordinateSystemToNormalizedViewport()
+call position%SetValue([0.5_rp, 0.9_rp, 0._rp])
+call position%Delete()
+```
+
+The result is the coordinate of the actor, not a copy, and your variable owns one reference. `SetDisplayPosition` changes the coordinate system back to pixels. / Sonuç kopya değil, aktörün kendi koordinatıdır ve değişkeniniz bir başvurunun sahibidir. `SetDisplayPosition` koordinat sistemini yeniden piksele çevirir.
 
 ### `vtkScalarBarActor` `GetLookupTable`
 

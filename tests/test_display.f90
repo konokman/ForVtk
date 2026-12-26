@@ -8,6 +8,7 @@ program test_display
     use vtkCellType_m, only: VTK_TRIANGLE
     use vtkCamera_m, only: vtkCamera
     use vtkCellPicker_m, only: vtkCellPicker
+    use vtkCoordinate_m, only: vtkCoordinate
     use vtkDataSetMapper_m, only: vtkDataSetMapper
     use vtkDoubleArray_m, only: vtkDoubleArray
     use vtkLookupTable_m, only: vtkLookupTable
@@ -19,6 +20,7 @@ program test_display
     use vtkRenderer_m, only: vtkRenderer
     use vtkRenderWindow_m, only: vtkRenderWindow
     use vtkScalarBarActor_m, only: vtkScalarBarActor
+    use vtkTextActor_m, only: vtkTextActor
     use vtkTextProperty_m, only: vtkTextProperty
     implicit none
 
@@ -103,6 +105,7 @@ program test_display
 
     call actor%VisibilityOff()
     call check_legend()
+    call check_text()
     call picker%Delete()
     call window%Delete()
     call renderer%Delete()
@@ -270,5 +273,39 @@ contains
         if (drawn(top,mean) < 1000) error stop 'legend after refused format'
         call text%Delete()
         call bar%Delete()
+    end subroutine
+
+    ! A normalized position follows the window size and the font size stays the same.
+    subroutine check_text()
+        type(vtkTextActor) :: text
+        type(vtkTextProperty) :: font
+        type(vtkCoordinate) :: position
+        integer, parameter :: before(4) = [50,75,150,125], after(4) = [150,175,250,225]
+        real(rp) :: mean(3)
+        integer :: small, large
+
+        call text%New()
+        call text%SetInput('TEXT')
+        call text%SetTextScaleModeToNone()
+        call text%GetTextProperty(font)
+        call font%SetFontSize(16_ip)
+        call font%SetJustificationToCentered()
+        call font%SetVerticalJustificationToCentered()
+        call font%Delete()
+        call text%GetPositionCoordinate(position)
+        call position%SetCoordinateSystemToNormalizedViewport()
+        call position%SetValue([0.25_rp,0.25_rp,0._rp])
+        call position%Delete()
+        call text%ForVtkAddToRenderer(renderer)
+        small = drawn(before,mean)
+        if (small < 50 .or. drawn(after,mean) /= 0) error stop 'text position'
+        call window%SetSize(800_ip,800_ip)
+        large = drawn(after,mean)
+        print *, 'text pixels 400/800=',small,large
+        if (large < 50 .or. drawn(before,mean) /= 0) error stop 'text did not follow the window'
+        if (abs(large-small) > small/10) error stop 'text was scaled'
+        call window%SetSize(400_ip,400_ip)
+        if (drawn(before,mean) /= small) error stop 'text did not return'
+        call text%Delete()
     end subroutine
 end program

@@ -2,6 +2,7 @@ module vtkTextActor_m
     use iso_c_binding, only: c_ptr,c_char,c_int,c_null_char
     use vtk_precision_m, only: ip
     use vtkObjectHandle_m, only: vtkObjectHandle
+    use vtkCoordinate_m, only: vtkCoordinate
     use vtkTextProperty_m, only: vtkTextProperty
     use vtkRenderer_m, only: vtkRenderer
     implicit none
@@ -14,6 +15,11 @@ module vtkTextActor_m
         procedure :: SetInput => set_input
         procedure :: SetDisplayPosition => position
         procedure :: GetTextProperty => get_style
+        ! The coordinate of the actor itself, not a copy. The default system is the
+        ! viewport in pixels. SetDisplayPosition changes the system to display.
+        procedure :: GetPositionCoordinate => get_position_coordinate
+        ! The font size of the text property is used without scaling (VTK default).
+        procedure :: SetTextScaleModeToNone => set_text_scale_mode_to_none
         procedure :: ForVtkAddToRenderer => attach
     end type
 
@@ -37,6 +43,15 @@ module vtkTextActor_m
             type(c_ptr), value :: p
             type(c_ptr) :: q
         end function
+        function get_position_coordinate_c(p) bind(c, name="vtkTextActor_GetPositionCoordinate") result(coordinate)
+            import :: c_ptr
+            type(c_ptr), value :: p
+            type(c_ptr) :: coordinate
+        end function
+        subroutine set_text_scale_mode_to_none_c(p) bind(c, name="vtkTextActor_SetTextScaleModeToNone")
+            import :: c_ptr
+            type(c_ptr), value :: p
+        end subroutine
         subroutine attach_c(p,r) bind(c,name='fv_text_attach')
             import c_ptr
             type(c_ptr), value :: p,r
@@ -65,6 +80,18 @@ contains
         type(vtkTextProperty), intent(inout) :: style
         call style%Delete()
         call style%AdoptInternalHandle(style_c(this%GetInternalHandle()))
+    end subroutine
+
+    subroutine get_position_coordinate(this, coordinate)
+        class(vtkTextActor), intent(in) :: this
+        type(vtkCoordinate), intent(inout) :: coordinate
+        call coordinate%Delete()
+        call coordinate%AdoptInternalHandle(get_position_coordinate_c(this%GetInternalHandle()))
+    end subroutine
+
+    subroutine set_text_scale_mode_to_none(this)
+        class(vtkTextActor), intent(inout) :: this
+        call set_text_scale_mode_to_none_c(this%GetInternalHandle())
     end subroutine
 
     ! ForVtk helper for adding a non-pickable annotation to the SDK renderer.

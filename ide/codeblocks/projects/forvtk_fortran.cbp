@@ -145,6 +145,7 @@
     <Unit filename="../../../src/vtkTubeFilter_m.f90" />
     <Unit filename="../../../src/vtkPointPicker_m.f90" />
     <Unit filename="../../../src/vtkCellPicker_m.f90" />
+    <Unit filename="../../../src/vtkCoordinate_m.f90" />
     <Unit filename="../../../src/vtkTextActor_m.f90" />
     <Unit filename="../../../src/ForVtkMouseInteractor_m.f90" />
     <Extensions />

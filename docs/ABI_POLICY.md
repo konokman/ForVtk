@@ -61,11 +61,12 @@ Tests that pass for some calls do not make such a mix safe.
 ### What has been tested
 
 These results are for Windows x64, Release, with Intel ifx 2026.0 and
-GNU Fortran 16.2. They compare two successive development versions after
-v0.1.10-beta.
+GNU Fortran 16.2. The first row compares two published releases. The other rows
+compare two successive development versions after v0.1.10-beta.
 
 | Combination | Result |
 |---|---|
+| v0.1.10-beta programs, only the ForVtk DLL replaced by the one of v0.1.11-beta | 27 programs with each compiler, 39 of 39 tests passed |
 | Existing program, only `forvtk.dll` replaced by the newer one | The tested programs passed |
 | Sources rebuilt with the new modules and libraries | Passed |
 | Old object files with the new static library | **Failed with both compilers. Not supported** |
@@ -73,7 +74,7 @@ v0.1.10-beta.
 These combinations have not been tested. Do not treat them as supported:
 
 - a newer program with an older `forvtk.dll`
-- replacing only the DLL across other version pairs
+- replacing only the DLL across version pairs that are not in the table
 - modules or static libraries with another compiler version
 - mixed Debug and Release files
 - other operating systems
@@ -145,10 +146,12 @@ Bazı çağrıların testten geçmesi bu karışımı güvenli yapmaz.
 ### Sınanan durumlar
 
 Bu sonuçlar Windows x64, Release, Intel ifx 2026.0 ve GNU Fortran 16.2 içindir.
-v0.1.10-beta sonrasındaki art arda iki geliştirme sürümü karşılaştırılmıştır.
+İlk satır yayımlanmış iki sürümü karşılaştırır. Diğer satırlar v0.1.10-beta
+sonrasındaki art arda iki geliştirme sürümü içindir.
 
 | Birleşim | Sonuç |
 |---|---|
+| v0.1.10-beta programları, yalnız ForVtk DLL'i v0.1.11-beta sürümündekiyle değiştirildi | Her derleyicide 27 program, 39 testin 39'u geçti |
 | Var olan program, yalnız `forvtk.dll` yenisiyle değiştirildi | Sınanan programlar geçti |
 | Kaynaklar yeni modüller ve kitaplıklarla yeniden derlendi | Geçti |
 | Eski nesne dosyaları ile yeni statik kitaplık | **İki derleyicide de başarısız. Desteklenmez** |
@@ -156,7 +159,7 @@ v0.1.10-beta sonrasındaki art arda iki geliştirme sürümü karşılaştırıl
 Şu birleşimler sınanmadı. Destekleniyor kabul etmeyin:
 
 - yeni program ile eski `forvtk.dll`
-- başka sürüm çiftleri arasında yalnız DLL'in değiştirilmesi
+- tabloda olmayan sürüm çiftleri arasında yalnız DLL'in değiştirilmesi
 - başka bir derleyici sürümüyle modül veya statik kitaplık kullanımı
 - Debug ve Release dosyalarının karıştırılması
 - diğer işletim sistemleri

@@ -1,3 +1,4 @@
+#include <vtkCoordinate.h>
 #include <vtkTextActor.h>
 #include <vtkTextProperty.h>
 #include <vtkRenderer.h>
@@ -17,6 +18,17 @@ API void* vtkTextActor_GetTextProperty(void* p) {
     auto* style = p ? static_cast<vtkTextActor*>(p)->GetTextProperty() : nullptr;
     if (style) style->Register(nullptr);
     return style;
+}
+
+API void* vtkTextActor_GetPositionCoordinate(void* p) {
+    auto* position = p ? static_cast<vtkTextActor*>(p)->GetPositionCoordinate() : nullptr;
+    // The caller owns one reference.
+    if (position) position->Register(nullptr);
+    return position;
+}
+
+API void vtkTextActor_SetTextScaleModeToNone(void* p) {
+    if (p) static_cast<vtkTextActor*>(p)->SetTextScaleModeToNone();
 }
 
 API void fv_text_attach(void* p, void* r) {

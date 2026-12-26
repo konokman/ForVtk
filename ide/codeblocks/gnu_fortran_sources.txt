@@ -131,5 +131,6 @@ vtkVectorFieldTopology_m.f90
 vtkTubeFilter_m.f90
 vtkPointPicker_m.f90
 vtkCellPicker_m.f90
+vtkCoordinate_m.f90
 vtkTextActor_m.f90
 ForVtkMouseInteractor_m.f90
