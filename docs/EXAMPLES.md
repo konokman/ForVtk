@@ -32,6 +32,7 @@ Run from the source root. / Kaynak kökünden çalıştırın.
 | `example_interactive_hotkeys` | [source](../examples/example_interactive_hotkeys.f90) |
 | `example_lookup_table` | [source](../examples/example_lookup_table.f90) |
 | `example_moving_mesh` | [source](../examples/example_moving_mesh.f90) |
+| `example_mouse_events` | [source](../examples/example_mouse_events.f90) |
 | `example_mesh_and_contour` | [source](../examples/example_mesh_and_contour.f90) |
 | `example_mixed_vtu_topology` | [source](../examples/example_mixed_vtu_topology.f90) |
 | `example_multicomponent_dataarray` | [source](../examples/example_multicomponent_dataarray.f90) |

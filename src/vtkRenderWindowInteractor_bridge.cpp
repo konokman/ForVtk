@@ -39,6 +39,7 @@ __declspec(dllexport) void fv_interactor_start(void* i) {
 #include <vtkCallbackCommand.h>
 #include <vtkCommand.h>
 #include <vtkNew.h>
+#include <cmath>
 #include <cstdint>
 #include <new>
 
@@ -145,6 +146,23 @@ int create_timer(void* i, int duration, bool repeating) {
 using ObserverCallback = void (*)(void* caller, int event, int timer, void* context);
 using ObserverRelease = void (*)(void* context);
 
+// The numbers of the events for the callback are 1, 2, ... in this order.
+constexpr unsigned long kEvents[] = {
+    vtkCommand::TimerEvent, vtkCommand::KeyPressEvent, vtkCommand::ConfigureEvent, vtkCommand::MouseMoveEvent,
+    vtkCommand::LeftButtonPressEvent, vtkCommand::LeftButtonReleaseEvent,
+    vtkCommand::MiddleButtonPressEvent, vtkCommand::MiddleButtonReleaseEvent,
+    vtkCommand::RightButtonPressEvent, vtkCommand::RightButtonReleaseEvent,
+    vtkCommand::MouseWheelForwardEvent, vtkCommand::MouseWheelBackwardEvent};
+constexpr int kEventCount = sizeof(kEvents)/sizeof(kEvents[0]);
+
+// One running callback. An event can start in the callback of another one, also
+// with the same command, so each call has its own abort flag.
+struct RunningCall {
+    RunningCall* outer;
+    bool abort = false;
+};
+thread_local RunningCall* running_call = nullptr;
+
 // VTK keeps a command while it runs, also if the callback removes it.
 class FortranObserver final : public vtkCommand {
 public:
@@ -152,6 +170,7 @@ public:
     ObserverCallback callback = nullptr;
     ObserverRelease release = nullptr;
     void* context = nullptr;
+    int number = 0;
     void Execute(vtkObject* caller, unsigned long event, void* data) override {
         int timer = 0;
         if (event == vtkCommand::TimerEvent && data) {
@@ -160,13 +179,31 @@ public:
             timer = *static_cast<int*>(data);
             if (!interactor->IsOneShotTimer(timer) && interactor->GetTimerDuration(timer) == 0) return;
         }
-        callback(caller, event == vtkCommand::TimerEvent ? 1 : 2, timer, context);
+        RunningCall call{running_call};
+        running_call = &call;
+        callback(caller, number, timer, context);
+        running_call = call.outer;
+        this->SetAbortFlag(call.abort);
     }
 protected:
     ~FortranObserver() override {
         if (release) release(context);
     }
 };
+
+std::int64_t add_fortran_observer(void* i, int event, float priority, bool passive, ObserverCallback callback,
+                                  ObserverRelease release, void* context) {
+    // VTK sorts the observers by priority. This does not work with NaN.
+    if (!i || !callback || event < 1 || event > kEventCount || std::isnan(priority)) return 0;
+    vtkNew<FortranObserver> command;
+    command->callback = callback;
+    command->release = release;
+    command->context = context;
+    command->number = event;
+    command->SetPassiveObserver(passive);
+    return static_cast<std::int64_t>(static_cast<vtkRenderWindowInteractor*>(i)->AddObserver(
+        kEvents[event-1], command, priority));
+}
 }
 
 extern "C" {
@@ -185,12 +222,35 @@ API const char* fv_interactor_get_key_sym(void* i) {
 // the context and gives it to release. After a refused call the caller owns it.
 API std::int64_t fv_interactor_add_observer(void* i, int event, ObserverCallback callback,
                                             ObserverRelease release, void* context) {
-    if (!i || !callback || event < 1 || event > 2) return 0;
-    vtkNew<FortranObserver> command;
-    command->callback = callback;
-    command->release = release;
-    command->context = context;
-    return static_cast<std::int64_t>(static_cast<vtkRenderWindowInteractor*>(i)->AddObserver(
-        event == 1 ? vtkCommand::TimerEvent : vtkCommand::KeyPressEvent, command));
+    return event > 2 ? 0 : add_fortran_observer(i, event, 0.0f, false, callback, release, context);
+}
+// All events of kEvents. A passive observer sees an event before all others and
+// cannot stop it. The context has the same rules as above.
+API std::int64_t fv_interactor_add_event_observer(void* i, int event, float priority, int passive,
+                                                  ObserverCallback callback, ObserverRelease release, void* context) {
+    return add_fortran_observer(i, event, priority, passive != 0, callback, release, context);
+}
+// Call this in a callback: the observers after this one do not get the event.
+API void fv_interactor_abort_event() {
+    if (running_call) running_call->abort = true;
+}
+// Pixels from the lower left corner of the drawing area.
+API void fv_interactor_get_event_position(void* i, int* position) {
+    if (!position) return;
+    const int* current = i ? static_cast<vtkRenderWindowInteractor*>(i)->GetEventPosition() : nullptr;
+    position[0] = current ? current[0] : 0;
+    position[1] = current ? current[1] : 0;
+}
+API int fv_interactor_get_shift_key(void* i) {
+    return i && static_cast<vtkRenderWindowInteractor*>(i)->GetShiftKey() ? 1 : 0;
+}
+API int fv_interactor_get_control_key(void* i) {
+    return i && static_cast<vtkRenderWindowInteractor*>(i)->GetControlKey() ? 1 : 0;
+}
+API int fv_interactor_get_alt_key(void* i) {
+    return i && static_cast<vtkRenderWindowInteractor*>(i)->GetAltKey() ? 1 : 0;
+}
+API int fv_interactor_get_repeat_count(void* i) {
+    return i ? static_cast<vtkRenderWindowInteractor*>(i)->GetRepeatCount() : 0;
 }
 }

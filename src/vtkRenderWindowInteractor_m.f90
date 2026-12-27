@@ -1,7 +1,7 @@
 module vtkRenderWindowInteractor_m
     use iso_c_binding, only: c_ptr, c_int, c_associated, c_char, c_null_char, c_funptr, c_funloc, c_null_ptr, c_int64_t, &
-        c_loc, c_f_pointer, c_size_t
-    use vtk_precision_m, only: ip, id
+        c_loc, c_f_pointer, c_size_t, c_float
+    use vtk_precision_m, only: rp, ip, id
     use ForVtkObjectHandleABI_m, only: c_register
     use vtkObjectHandle_m, only: vtkObjectHandle
     use vtkRenderWindow_m, only: vtkRenderWindow
@@ -34,6 +34,12 @@ module vtkRenderWindowInteractor_m
     ! GetKeySym is the name of the last key, or an empty text. Read it in a
     !   KeyPressEvent. Examples: Left, Right, space, Return, a.
     ! TerminateApp ends Start. Start can be called again.
+    ! Read these in a mouse event:
+    ! - GetEventPosition gives x and y in pixels. (0,0) is the lower left corner of
+    !   the drawing area, as in the display coordinates of VTK. While a button is
+    !   down the position can be outside the window.
+    ! - GetShiftKey, GetControlKey and GetAltKey are true if the key is down.
+    ! - GetRepeatCount is 1 in the second press of a double click, else 0.
     type, extends(vtkObjectHandle) :: vtkRenderWindowInteractor
     contains
         procedure :: CreateRepeatingTimer => create_repeating_timer
@@ -41,6 +47,11 @@ module vtkRenderWindowInteractor_m
         procedure :: DestroyTimer => destroy_timer
         procedure :: GetKeySym => get_key_sym
         procedure :: TerminateApp => terminate_app
+        procedure :: GetEventPosition => get_event_position
+        procedure :: GetShiftKey => get_shift_key
+        procedure :: GetControlKey => get_control_key
+        procedure :: GetAltKey => get_alt_key
+        procedure :: GetRepeatCount => get_repeat_count
         procedure :: ForVtkAddObserver => add_observer
         procedure :: New => create
         procedure :: SetRenderWindow => set_window
@@ -61,13 +72,17 @@ module vtkRenderWindowInteractor_m
     ! - Give the object to ForVtkAddObserver. It is not copied: declare it with
     !   target and keep it until RemoveObserver or the deletion of the interactor.
     ! - Execute can destroy timers, add and remove observers, and end Start.
+    !   In a passive observer, VTK writes a warning if observers are added or removed.
+    ! - Call AbortFlagOn in Execute to consume the event: observers that come later
+    !   do not get it. It has no effect in a passive observer.
     type, abstract :: ForVtkInteractorObserver
     contains
         procedure(execute_event), deferred :: Execute
+        procedure, nopass :: AbortFlagOn => abort_event
     end type
 
     abstract interface
-        ! event is TimerEvent or KeyPressEvent. timer_id is 0 for a key.
+        ! event is a name of event_names. timer_id is 0 if it is not a TimerEvent.
         ! interactor is valid only in this call.
         subroutine execute_event(this, interactor, event, timer_id)
             import :: ForVtkInteractorObserver, vtkRenderWindowInteractor, ip
@@ -77,6 +92,12 @@ module vtkRenderWindowInteractor_m
             integer(ip), intent(in) :: timer_id
         end subroutine
     end interface
+
+    ! The bridge uses the same order.
+    character(23), parameter :: event_names(12) = [character(23) :: &
+        'TimerEvent', 'KeyPressEvent', 'ConfigureEvent', 'MouseMoveEvent', &
+        'LeftButtonPressEvent', 'LeftButtonReleaseEvent', 'MiddleButtonPressEvent', 'MiddleButtonReleaseEvent', &
+        'RightButtonPressEvent', 'RightButtonReleaseEvent', 'MouseWheelForwardEvent', 'MouseWheelBackwardEvent']
 
     type :: observer_link
         class(ForVtkInteractorObserver), pointer :: observer => null()
@@ -110,11 +131,35 @@ module vtkRenderWindowInteractor_m
             import c_ptr, c_size_t
             type(c_ptr), value :: text
         end function
-        function add_observer_c(i, event, callback, release, context) &
-                bind(C, name='fv_interactor_add_observer') result(tag)
-            import c_ptr, c_int, c_funptr, c_int64_t
+        integer(c_int) function shift_key_c(i) bind(C, name='fv_interactor_get_shift_key')
+            import c_ptr, c_int
+            type(c_ptr), value :: i
+        end function
+        integer(c_int) function control_key_c(i) bind(C, name='fv_interactor_get_control_key')
+            import c_ptr, c_int
+            type(c_ptr), value :: i
+        end function
+        integer(c_int) function alt_key_c(i) bind(C, name='fv_interactor_get_alt_key')
+            import c_ptr, c_int
+            type(c_ptr), value :: i
+        end function
+        integer(c_int) function repeat_count_c(i) bind(C, name='fv_interactor_get_repeat_count')
+            import c_ptr, c_int
+            type(c_ptr), value :: i
+        end function
+        subroutine event_position_c(i, position) bind(C, name='fv_interactor_get_event_position')
+            import c_ptr, c_int
+            type(c_ptr), value :: i
+            integer(c_int), intent(out) :: position(2)
+        end subroutine
+        subroutine abort_event_c() bind(C, name='fv_interactor_abort_event')
+        end subroutine
+        function add_observer_c(i, event, priority, passive, callback, release, context) &
+                bind(C, name='fv_interactor_add_event_observer') result(tag)
+            import c_ptr, c_int, c_float, c_funptr, c_int64_t
             type(c_ptr), value :: i, context
-            integer(c_int), value :: event
+            integer(c_int), value :: event, passive
+            real(c_float), value :: priority
             type(c_funptr), value :: callback, release
             integer(c_int64_t) :: tag
         end function
@@ -309,27 +354,66 @@ contains
         end do
     end function
 
-    ! event: 'TimerEvent' or 'KeyPressEvent'. The result is 0 if the call fails.
-    function add_observer(this, event, observer) result(tag)
+    subroutine get_event_position(this, position)
+        class(vtkRenderWindowInteractor), intent(in) :: this
+        integer(ip), intent(out) :: position(2)
+        integer(c_int) :: tmp(2)
+        call event_position_c(this%GetInternalHandle(), tmp)
+        position = int(tmp, ip)
+    end subroutine
+
+    logical function get_shift_key(this) result(down)
+        class(vtkRenderWindowInteractor), intent(in) :: this
+        down = shift_key_c(this%GetInternalHandle()) /= 0
+    end function
+
+    logical function get_control_key(this) result(down)
+        class(vtkRenderWindowInteractor), intent(in) :: this
+        down = control_key_c(this%GetInternalHandle()) /= 0
+    end function
+
+    logical function get_alt_key(this) result(down)
+        class(vtkRenderWindowInteractor), intent(in) :: this
+        down = alt_key_c(this%GetInternalHandle()) /= 0
+    end function
+
+    integer(ip) function get_repeat_count(this) result(count)
+        class(vtkRenderWindowInteractor), intent(in) :: this
+        count = int(repeat_count_c(this%GetInternalHandle()), ip)
+    end function
+
+    subroutine abort_event()
+        call abort_event_c()
+    end subroutine
+
+    ! event: a name of event_names. The result is 0 if the call fails.
+    ! priority: observers with a higher value get the event first. The default is 0,
+    !   the same as the mouse control of the camera.
+    ! passive: the observer sees each event before all others, also while the camera
+    !   moves, and cannot consume it. The default is false.
+    function add_observer(this, event, observer, priority, passive) result(tag)
         class(vtkRenderWindowInteractor), intent(inout) :: this
         character(*), intent(in) :: event
         class(ForVtkInteractorObserver), target, intent(inout) :: observer
+        real(rp), optional, intent(in) :: priority
+        logical, optional, intent(in) :: passive
         integer(id) :: tag
         type(observer_link), pointer :: link
-        integer(c_int) :: code
+        integer(c_int) :: code, passive_c
+        real(c_float) :: priority_c
 
         tag = 0_id
-        select case (event)
-        case ('TimerEvent')
-            code = 1_c_int
-        case ('KeyPressEvent')
-            code = 2_c_int
-        case default
-            return
-        end select
+        do code = 1_c_int, size(event_names, kind=c_int)
+            if (event_names(code) == event) exit
+        end do
+        if (code > size(event_names)) return
+        priority_c = 0._c_float
+        if (present(priority)) priority_c = real(priority, c_float)
+        passive_c = 0_c_int
+        if (present(passive)) passive_c = merge(1_c_int, 0_c_int, passive)
         allocate(link)
         link%observer => observer
-        tag = int(add_observer_c(this%GetInternalHandle(), code, c_funloc(run_observer), &
+        tag = int(add_observer_c(this%GetInternalHandle(), code, priority_c, passive_c, c_funloc(run_observer), &
                                  c_funloc(release_observer), c_loc(link)), id)
         if (tag == 0_id) deallocate(link)
     end function
@@ -343,11 +427,7 @@ contains
         call c_f_pointer(context, link)
         call c_register(caller)
         call interactor%AdoptInternalHandle(caller)
-        if (event == 1_c_int) then
-            call link%observer%Execute(interactor, 'TimerEvent', int(timer_id, ip))
-        else
-            call link%observer%Execute(interactor, 'KeyPressEvent', 0_ip)
-        end if
+        call link%observer%Execute(interactor, trim(event_names(event)), int(timer_id, ip))
         call interactor%Delete()
     end subroutine
 

@@ -88,4 +88,17 @@ API void fv_set_color_function(void* bar) {
 API int fv_test_post_key(void* w, int code) {
     return PostMessage(static_cast<HWND>(static_cast<vtkRenderWindow*>(w)->GetGenericWindowId()), WM_KEYDOWN, code, 0) != 0;
 }
+
+// Test only. Send a mouse message to the window and wait for it. button: 0 move,
+// 1 left press, -1 left release. y goes down, as in Windows. keys: 4 is Shift.
+API void fv_test_send_mouse(void* w, int button, int x, int y, int keys) {
+    const UINT message = button == 0 ? WM_MOUSEMOVE : button > 0 ? WM_LBUTTONDOWN : WM_LBUTTONUP;
+    SendMessage(static_cast<HWND>(static_cast<vtkRenderWindow*>(w)->GetGenericWindowId()), message, keys, MAKELPARAM(x, y));
+}
+
+// Test only. Change the outer size of the window, as a user does it with the frame.
+API void fv_test_resize(void* w, int width, int height) {
+    SetWindowPos(static_cast<HWND>(static_cast<vtkRenderWindow*>(w)->GetGenericWindowId()), nullptr, 0, 0, width, height,
+                 SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
 }

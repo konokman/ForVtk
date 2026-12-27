@@ -14,6 +14,9 @@ module vtkRenderWindow_m
         procedure :: SetOffScreenRendering => offscreen
         procedure :: Render => render
         procedure :: SetSize => set_size
+        ! Width and height of the drawing area in pixels, without the frame. If
+        ! the window is open, this is its present size. 0 if it is minimized.
+        procedure :: GetSize => get_size
         procedure :: SetWindowName => set_window_name
     end type
     interface
@@ -43,6 +46,11 @@ module vtkRenderWindow_m
             import c_ptr,c_int
             type(c_ptr), value :: w
             integer(c_int), value :: x,y
+        end subroutine
+        subroutine get_size_c(w,size) bind(c,name='vtkRenderWindow_GetSize')
+            import c_ptr,c_int
+            type(c_ptr), value :: w
+            integer(c_int), intent(out) :: size(2)
         end subroutine
         subroutine set_window_name_c(w,s) bind(c,name='vtkRenderWindow_SetWindowName')
             import c_ptr,c_char
@@ -79,6 +87,13 @@ contains
         class(vtkRenderWindow), intent(inout) :: this
         integer(ip), intent(in) :: width,height
         if (c_associated(this%GetInternalHandle())) call set_size_c(this%GetInternalHandle(),int(width,c_int),int(height,c_int))
+    end subroutine
+    subroutine get_size(this,size)
+        class(vtkRenderWindow), intent(in) :: this
+        integer(ip), intent(out) :: size(2)
+        integer(c_int) :: tmp(2)
+        call get_size_c(this%GetInternalHandle(),tmp)
+        size = int(tmp,ip)
     end subroutine
     subroutine set_window_name(this,name)
         class(vtkRenderWindow), intent(inout) :: this
