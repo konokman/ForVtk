@@ -397,6 +397,12 @@ if(FORVTK_BUILD_TUTORIALS)
   add_executable(example_offscreen_render examples/example_offscreen_render.f90)
   target_link_libraries(example_offscreen_render PRIVATE forvtk_fortran forvtk)
   set_target_properties(example_offscreen_render PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  add_executable(example_animation_timer examples/example_animation_timer.f90)
+  target_link_libraries(example_animation_timer PRIVATE ForVtk::fortran)
+  set_target_properties(example_animation_timer PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  if(BUILD_TESTING)
+    add_test(NAME pick_animation COMMAND example_animation_timer --auto)
+  endif()
   add_executable(example_interactive_hotkeys examples/example_interactive_hotkeys.f90)
   target_link_libraries(example_interactive_hotkeys PRIVATE forvtk_fortran forvtk)
   set_target_properties(example_interactive_hotkeys PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
@@ -563,6 +569,20 @@ if(FORVTK_BUILD_XML_REGRESSION)
   target_link_libraries(test_display_objects PRIVATE ForVtk::fortran pick_pixels)
   add_test(NAME display_objects COMMAND test_display_objects)
   set_property(TEST display_objects PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:pick_pixels>"
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+
+  # The pick_ tests open a window and need OpenGL. The other two do not.
+  add_executable(test_interactor_timer tests/test_interactor_timer.f90)
+  target_link_libraries(test_interactor_timer PRIVATE ForVtk::fortran pick_pixels)
+  add_test(NAME interactor_observer COMMAND test_interactor_timer)
+  add_test(NAME pick_timer COMMAND test_interactor_timer window)
+  add_executable(test_interactor_native tests/test_interactor_native.cpp)
+  target_compile_features(test_interactor_native PRIVATE cxx_std_17)
+  target_link_libraries(test_interactor_native PRIVATE ForVtk::bridge VTK::RenderingCore VTK::RenderingUI)
+  add_test(NAME interactor_native COMMAND test_interactor_native)
+  add_test(NAME pick_timer_native COMMAND test_interactor_native window)
+  set_property(TEST interactor_observer pick_timer interactor_native pick_timer_native PROPERTY ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:pick_pixels>"
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 

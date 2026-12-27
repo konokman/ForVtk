@@ -28,6 +28,7 @@ Run from the source root. / Kaynak kökünden çalıştırın.
 | `example_cell_contour_gui` | [source](../examples/example_cell_contour_gui.f90) |
 | `example_cell_to_point` | [source](../examples/example_cell_to_point.f90) |
 | `example_fbs_classes` | [source](../examples/example_fbs_classes.f90) |
+| `example_animation_timer` | [source](../examples/example_animation_timer.f90) |
 | `example_interactive_hotkeys` | [source](../examples/example_interactive_hotkeys.f90) |
 | `example_lookup_table` | [source](../examples/example_lookup_table.f90) |
 | `example_mesh_and_contour` | [source](../examples/example_mesh_and_contour.f90) |

@@ -95,6 +95,11 @@ fv_ib_stl_writer_type
 fv_ib_stl_writer_write
 fv_interactor_add_char_observer
 fv_interactor_add_key_observer
+fv_interactor_add_observer
+fv_interactor_create_one_shot_timer
+fv_interactor_create_repeating_timer
+fv_interactor_destroy_timer
+fv_interactor_get_key_sym
 fv_interactor_has_window
 fv_interactor_initialize
 fv_interactor_invoke_char_event
@@ -105,6 +110,7 @@ fv_interactor_remove_observer
 fv_interactor_set_key_code
 fv_interactor_set_window
 fv_interactor_start
+fv_interactor_terminate_app
 fv_jb_ply_reader_file
 fv_jb_ply_reader_new
 fv_jb_ply_reader_output

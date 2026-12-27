@@ -279,6 +279,14 @@ if(FORVTK_DISPLAY_CHECKS)
     "PATH=path_list_prepend:${VTK_BIN}"
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:pick_pixels>"
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+  add_executable(test_interactor_timer "${CORE}/tests/test_interactor_timer.f90")
+  target_link_libraries(test_interactor_timer PRIVATE ForVtk::fortran pick_pixels)
+  add_test(NAME interactor_observer COMMAND test_interactor_timer)
+  add_test(NAME pick_timer COMMAND test_interactor_timer window)
+  set_property(TEST interactor_observer pick_timer PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:${VTK_BIN}"
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:pick_pixels>"
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
   add_executable(test_display_objects "${CORE}/tests/test_display_objects.f90")
   target_link_libraries(test_display_objects PRIVATE ForVtk::fortran pick_pixels)
   add_test(NAME display_objects COMMAND test_display_objects)

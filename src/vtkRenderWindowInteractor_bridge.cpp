@@ -1,6 +1,7 @@
 // Native vtkRenderWindowInteractor ABI.
 #include <vtkRenderWindowInteractor.h>
 #include <vtkRenderWindow.h>
+#include <vtkSmartPointer.h>
 #define API __declspec(dllexport)
 
 extern "C" {
@@ -27,7 +28,10 @@ __declspec(dllexport) void fv_interactor_initialize(void* i) {
 
 extern "C" {
 __declspec(dllexport) void fv_interactor_start(void* i) {
-    if(i) static_cast<vtkRenderWindowInteractor*>(i)->Start();
+    if(!i) return;
+    // A callback can delete the interactor. Keep it until the event loop ends.
+    vtkSmartPointer<vtkRenderWindowInteractor> interactor = static_cast<vtkRenderWindowInteractor*>(i);
+    interactor->Start();
 }
 }
 
@@ -104,5 +108,89 @@ API std::int64_t fv_interactor_add_char_observer(void* i, CharCallback callback,
 }
 API int fv_interactor_invoke_char_event(void* i) {
     return i ? static_cast<vtkRenderWindowInteractor*>(i)->InvokeEvent(vtkCommand::CharEvent) : 0;
+}
+}
+
+// Timers, key names and observers that are Fortran objects.
+namespace {
+// VTK 9.6 does not stop the timers when it deletes an interactor. On Windows a
+// timer thread then reads freed memory. So stop them before the deletion. All
+// interactors share this command. Timer ids are unique in the process.
+class TimerGuard final : public vtkCommand {
+public:
+    static TimerGuard* New() { return new TimerGuard; }
+    int last = 0;
+    void Execute(vtkObject* caller, unsigned long, void*) override {
+        auto* interactor = static_cast<vtkRenderWindowInteractor*>(caller);
+        for (int id = 1; id <= last; ++id) interactor->DestroyTimer(id);
+    }
+};
+
+int create_timer(void* i, int duration, bool repeating) {
+    // Before Initialize there is no window that can receive the events, but VTK
+    // returns a valid id on Windows.
+    auto* interactor = static_cast<vtkRenderWindowInteractor*>(i);
+    if (!interactor || duration < 1 || !interactor->GetInitialized()) return 0;
+    static TimerGuard* guard = TimerGuard::New(); // kept until the program ends
+    const auto milliseconds = static_cast<unsigned long>(duration);
+    const int id = repeating ? interactor->CreateRepeatingTimer(milliseconds)
+                             : interactor->CreateOneShotTimer(milliseconds);
+    if (id == 0) return 0;
+    if (id > guard->last) guard->last = id;
+    if (!interactor->HasObserver(vtkCommand::DeleteEvent, guard))
+        interactor->AddObserver(vtkCommand::DeleteEvent, guard);
+    return id;
+}
+
+using ObserverCallback = void (*)(void* caller, int event, int timer, void* context);
+using ObserverRelease = void (*)(void* context);
+
+// VTK keeps a command while it runs, also if the callback removes it.
+class FortranObserver final : public vtkCommand {
+public:
+    static FortranObserver* New() { return new FortranObserver; }
+    ObserverCallback callback = nullptr;
+    ObserverRelease release = nullptr;
+    void* context = nullptr;
+    void Execute(vtkObject* caller, unsigned long event, void* data) override {
+        int timer = 0;
+        if (event == vtkCommand::TimerEvent && data) {
+            // On Windows the event of a destroyed timer can still be in the queue.
+            auto* interactor = static_cast<vtkRenderWindowInteractor*>(caller);
+            timer = *static_cast<int*>(data);
+            if (!interactor->IsOneShotTimer(timer) && interactor->GetTimerDuration(timer) == 0) return;
+        }
+        callback(caller, event == vtkCommand::TimerEvent ? 1 : 2, timer, context);
+    }
+protected:
+    ~FortranObserver() override {
+        if (release) release(context);
+    }
+};
+}
+
+extern "C" {
+API int fv_interactor_create_repeating_timer(void* i, int duration) { return create_timer(i, duration, true); }
+API int fv_interactor_create_one_shot_timer(void* i, int duration) { return create_timer(i, duration, false); }
+API int fv_interactor_destroy_timer(void* i, int timer) {
+    return i ? static_cast<vtkRenderWindowInteractor*>(i)->DestroyTimer(timer) : 0;
+}
+API void fv_interactor_terminate_app(void* i) {
+    if (i) static_cast<vtkRenderWindowInteractor*>(i)->TerminateApp();
+}
+API const char* fv_interactor_get_key_sym(void* i) {
+    return i ? static_cast<vtkRenderWindowInteractor*>(i)->GetKeySym() : nullptr;
+}
+// Event 1 is TimerEvent and 2 is KeyPressEvent. After success the observer owns
+// the context and gives it to release. After a refused call the caller owns it.
+API std::int64_t fv_interactor_add_observer(void* i, int event, ObserverCallback callback,
+                                            ObserverRelease release, void* context) {
+    if (!i || !callback || event < 1 || event > 2) return 0;
+    vtkNew<FortranObserver> command;
+    command->callback = callback;
+    command->release = release;
+    command->context = context;
+    return static_cast<std::int64_t>(static_cast<vtkRenderWindowInteractor*>(i)->AddObserver(
+        event == 1 ? vtkCommand::TimerEvent : vtkCommand::KeyPressEvent, command));
 }
 }

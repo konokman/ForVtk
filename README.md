@@ -33,6 +33,7 @@ The nightly API reference may differ from the validated VTK 9.6 release.
 - STL and PLY I/O, OBJ input and VTP conversion, surface normals and edge classification.
 - Streamlines (RK2/RK4/RK45, both directions), stream surfaces and transient mesh updates. [Flow paths](docs/STREAMLINES.md).
 - Vector field analysis: critical points and separating lines, vortex core lines, parallel vectors and evenly spaced streamlines; tubes around lines. See [flow paths](docs/STREAMLINES.md#vector-field-analysis--vektör-alanı-analizi).
+- Timers for animation, key names and observers that are Fortran objects. [Timers and keys](docs/TIMERS.md).
 - Scene control: remove actors, show or hide actors, and set the position, size and text of the scalar bar.
 - Release candidate verification: [validation](docs/VALIDATION.md).
 

@@ -33,6 +33,7 @@ Nightly API referansı, doğrulanan VTK 9.6 sürümünden farklılık gösterebi
 - STL ve PLY okuma/yazma, OBJ okuma ve VTP dönüşümü, yüzey normalleri ve kenar sınıflandırması.
 - Akım çizgileri (RK2/RK4/RK45, çift yön), akım yüzeyleri ve zamana bağlı ağ güncelleme desteği. [Akım çizgileri ve yüzeyleri](STREAMLINES.md).
 - Vektör alanı analizi: kritik noktalar ve ayırıcı çizgiler, girdap çekirdeği çizgileri, paralel vektörler ve eşit aralıklı akım çizgileri; çizgilerin çevresinde tüpler. Bkz. [akım çizgileri](STREAMLINES.md#vector-field-analysis--vektör-alanı-analizi).
+- Animasyon için zamanlayıcılar, tuş adları ve Fortran nesnesi olan gözlemciler. [Zamanlayıcılar ve tuşlar](TIMERS.md).
 - Sahne yönetimi: aktör kaldırma, gösterme ve gizleme; renk çubuğunun konum, boyut ve metin ayarları.
 - Bu sürümün yayın adayı doğrulaması: [doğrulama](VALIDATION.md).
 

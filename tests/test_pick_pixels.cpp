@@ -9,6 +9,7 @@
 #include <vtkImageData.h>
 #include <vtkNew.h>
 #include <cstring>
+#include <windows.h>
 
 #define API __declspec(dllexport)
 extern "C" {
@@ -81,5 +82,10 @@ API int fv_text_scale_mode(void* p, int mode) {
 API void fv_set_color_function(void* bar) {
     vtkNew<vtkColorTransferFunction> colors;
     static_cast<vtkScalarBarActor*>(bar)->SetLookupTable(colors);
+}
+
+// Test only. Send a key to the window, as Windows does. The code is a virtual key.
+API int fv_test_post_key(void* w, int code) {
+    return PostMessage(static_cast<HWND>(static_cast<vtkRenderWindow*>(w)->GetGenericWindowId()), WM_KEYDOWN, code, 0) != 0;
 }
 }
