@@ -116,10 +116,10 @@ call path%GetOutput(lines)
 
 - `SetMesh` copies points and cells once. All time steps share them. The mesh and the source of a filter cannot be replaced; use new objects.
 - `AddTimeStep` copies the velocity. The solver can change its array after the call. VTK gets a separate data object for each time step.
-- Source, filter, seeds and output can be deleted in any order. All time steps stay in memory until the source and its filters are deleted.
+- Source, filter, seeds and output can be deleted in any order. All time steps stay in memory until the source and its filters are deleted, or two steps [while the solver runs](#tracking-while-the-solver-runs--çözücü-çalışırken-izleme).
 - `SetMesh` noktaları ve hücreleri bir kez kopyalar. Tüm zaman adımları bunları paylaşır. Ağ ve filtrenin kaynağı değiştirilemez; yeni nesne kullanın.
 - `AddTimeStep` hızı kopyalar. Çözücü, çağrıdan sonra kendi dizisini değiştirebilir. VTK her zaman adımı için ayrı bir veri nesnesi alır.
-- Kaynak, filtre, tohumlar ve çıktı istenen sırayla silinebilir. Tüm zaman adımları, kaynak ve filtreleri silinene kadar bellekte kalır.
+- Kaynak, filtre, tohumlar ve çıktı istenen sırayla silinebilir. Tüm zaman adımları, kaynak ve filtreleri silinene kadar bellekte kalır; [çözücü çalışırken izlemede](#tracking-while-the-solver-runs--çözücü-çalışırken-izleme) yalnız iki adım kalır.
 
 | 1,000,000 points, 970,299 hexahedra / nokta, altı yüzlü | Calculated / Hesap | Measured / Ölçüm |
 |---|---|---|
@@ -138,16 +138,16 @@ Measured as private memory of a Windows process with 20 time steps (1 MB = 10^6 
 | After the last step / Son adımdan sonra | The paths end at the last step; no extrapolation. / Yörüngeler son adımda biter; dışdeğerleme yapılmaz. |
 | NaN or infinity / NaN veya sonsuz | Refused, the output does not change. / Reddedilir, çıktı değişmez. |
 
-An earlier time than in the last call is allowed. The filter then repeats the **forward** tracking from the first step. This is not tracking backward in time, which the filter cannot do. A new time step also starts the tracking again.
+An earlier time than in the last call is allowed. The filter then repeats the **forward** tracking from the first step. This is not tracking backward in time, which the filter cannot do. A new time step also starts the tracking again, if the source keeps all steps.
 
-Son çağrıdakinden daha erken bir zaman istenebilir. Filtre bu durumda **ileri** izlemeyi ilk adımdan yineler. Bu, zamanda geriye doğru izleme değildir; filtre bunu yapamaz. Yeni bir zaman adımı eklendiğinde de izleme baştan başlar.
+Son çağrıdakinden daha erken bir zaman istenebilir. Filtre bu durumda **ileri** izlemeyi ilk adımdan yineler. Bu, zamanda geriye doğru izleme değildir; filtre bunu yapamaz. Kaynak tüm adımları tutuyorsa yeni bir zaman adımı eklendiğinde de izleme baştan başlar.
 
 ### Accuracy and limits / Doğruluk ve sınırlar
 
 - VTK interpolates the velocity linearly between two time steps and makes two Runge-Kutta 4 steps in each interval. The accuracy depends on the size of the time steps, see the table below. / VTK, hızı iki zaman adımı arasında doğrusal ara değerler ve her aralıkta iki Runge-Kutta 4 adımı atar. Doğruluk zaman adımlarının büyüklüğüne bağlıdır; aşağıdaki tabloya bakın.
 - A path has one point for each time step. It ends at the last step inside the mesh, or when the velocity becomes zero. A seed outside the mesh gives no path; equal seeds give one. / Yörüngede her zaman adımı için bir nokta vardır. Yörünge ağ içindeki son adımda veya hız sıfır olunca biter. Ağ dışındaki tohum yörünge vermez; eşit tohumlar tek yörünge verir.
 - ForVtk corrects two VTK 9.6 results of `vtkParticlePathFilter`: wrong cell points when one path has a single point and another has more, and mixed paths with threads. The filter therefore tracks the particles in one thread. This is a setting of the filter object; other filters and the thread settings of VTK do not change. Using the same source or filter from several threads at the same time is not tested. / ForVtk, `vtkParticlePathFilter` için iki VTK 9.6 sonucunu düzeltir: bir yörünge tek, diğeri çok noktalı olduğunda yanlış hücre noktaları ve iş parçacıklarıyla karışan yörüngeler. Bu nedenle filtre parçacıkları tek iş parçacığında izler. Bu, filtre nesnesinin ayarıdır; diğer filtreler ve VTK iş parçacığı ayarları değişmez. Aynı kaynağın veya filtrenin birden çok iş parçacığından aynı anda kullanılması sınanmadı.
-- Not available: moving meshes, changing topology, tracking while the solver runs with only two steps in memory. / Henüz yok: hareketli ağ, değişen topoloji, çözücü çalışırken bellekte yalnız iki adımla izleme.
+- Not available: moving meshes, changing topology. / Henüz yok: hareketli ağ, değişen topoloji.
 
 | Measured distance from the exact end point / Kesin uç noktaya ölçülen uzaklık | Time steps / Zaman adımı | Error / Hata |
 |---|---|---|
@@ -190,6 +190,65 @@ call streak%GetOutput(lines)
 
 ```powershell
 example_unsteady_flow flow
+```
+
+### Tracking while the solver runs / Çözücü çalışırken izleme
+
+Call `SetNoPriorTemporalAccessInformationKey` before the first time step. The source then keeps the velocity of **two time steps** and drops older ones, and the filters go on from their last step. The three filters give the same results as with all steps in memory.
+
+**This method does more than the VTK method of the same name.** In VTK it only tells the filters not to ask for earlier steps, and it frees no memory. In ForVtk it also makes the source drop old steps and refuse calls that need them.
+
+İlk zaman adımından önce `SetNoPriorTemporalAccessInformationKey` çağırın. Kaynak bu durumda yalnız **iki zaman adımının** hızını tutar, eskileri bırakır; filtreler son adımlarından devam eder. Üç filtre de tüm adımlar bellekteyken verdikleri sonuçları verir.
+
+**Bu metot, aynı adlı VTK metodundan fazlasını yapar.** VTK'da yalnız filtrelere önceki adımları istememelerini bildirir, bellek boşaltmaz. ForVtk'de ayrıca kaynağın eski adımları bırakmasını ve onları gerektiren çağrıları reddetmesini sağlar.
+
+```fortran
+call source%New()
+call source%SetMesh(grid)
+call source%SetNoPriorTemporalAccessInformationKey()
+call streak%New()
+call streak%ForVtkSetInputSource(source)
+call streak%SetInputData(1_ip, seeds)
+do step = 1, steps
+    ! ... the solver computes time and velocity(3,points)
+    call source%AddTimeStep(time, velocity)
+    call streak%UpdateTimeStep(time)
+end do
+call streak%GetOutput(lines)
+```
+
+- **Update each filter after each `AddTimeStep`.** `AddTimeStep` is refused if it would drop a step that a connected filter did not use yet. A refused call changes nothing in the source or the filters. Update or delete that filter, then add the step again. A filter cannot be disconnected in another way. / **Her `AddTimeStep` sonrasında her filtreyi güncelleyin.** `AddTimeStep`, bağlı bir filtrenin henüz kullanmadığı adımı düşürecekse reddedilir. Reddedilen çağrı kaynakta ve filtrelerde hiçbir şeyi değiştirmez. O filtreyi güncelleyin veya silin, sonra adımı yeniden ekleyin. Filtrenin bağlantısı başka yolla kaldırılamaz.
+- Connect the filters before the third step. Later the first step is gone, and the source is refused. / Filtreleri üçüncü adımdan önce bağlayın. Daha sonra ilk adım bulunmadığından kaynak reddedilir.
+- After the first `UpdateTimeStep`, an earlier time and other seeds are refused, because the old steps are gone. A new value of `SetForceReinjectionEveryNSteps` is used from the next step. / İlk `UpdateTimeStep` sonrasında daha erken zaman ve başka tohumlar reddedilir, çünkü eski adımlar yoktur. `SetForceReinjectionEveryNSteps` için yeni değer sonraki adımdan başlayarak kullanılır.
+- `GetNumberOfTimeSteps` counts all added steps. VTK adds the field array `time_steps` with the used times to the output. / `GetNumberOfTimeSteps` eklenen tüm adımları sayar. VTK, kullanılan zamanları içeren `time_steps` alan dizisini çıktıya ekler.
+
+**Memory of the velocity fields** / **Hız alanlarının belleği.** 1,000,000 points, 40 time steps, one particle / nokta, zaman adımı, tek parçacık:
+
+| Source / Kaynak | Filter update / Filtre güncellemesi | Largest / En büyük |
+|---|---|---|
+| All steps / Tüm adımlar | After the last step / Son adımdan sonra | 962.0 MB |
+| Two steps / İki adım | After each step / Her adımdan sonra | 48.1 MB (2 steps / adım) |
+| Two steps / İki adım | After every second step / İki adımda bir | 72.2 MB (3 steps / adım) |
+| Two steps / İki adım | Always one step behind / Hep bir adım geriden | 96.2 MB (4 steps / adım) |
+
+The **source** always keeps two steps. A **filter** that is behind also holds the steps that it used last, until its next update. So a third or a fourth step can be in memory for a time, but not more, for any number of steps and filters. This is without the mesh and without the array of the solver.
+
+**Kaynak** her zaman iki adım tutar. Geride kalan bir **filtre**, son kullandığı adımları da bir sonraki güncellemesine kadar tutar. Bu nedenle adım ve filtre sayısından bağımsız olarak, bellekte bir süre üçüncü veya dördüncü bir adım bulunabilir, daha fazlası bulunmaz. Ağ ve çözücünün kendi dizisi dahil değildir.
+
+**Memory of the particles** / **Parçacıkların belleği.** This part does not depend on the mesh, and dropping old steps does not make it smaller. 10,000 seeds, small mesh / Bu bölüm ağa bağlı değildir, eski adımların bırakılması onu azaltmaz. 10.000 tohum, küçük ağ:
+
+| Filter / Filtre | 50 steps / adım | 100 steps / adım | Grows with / Neyle artar |
+|---|---|---|---|
+| `vtkParticleTracer`, no new particles / yeni parçacık yok | 3.7 MB | 3.6 MB | Particles / Parçacık |
+| `vtkParticlePathFilter` | 98.9 MB | 192.9 MB | Seeds x steps / Tohum x adım |
+| `vtkStreaklineFilter` | 213.5 MB | 422.3 MB | Seeds x steps / Tohum x adım |
+
+Streaklines move all released particles in each step, so an update also takes longer as their number grows. Use fewer seeds for long runs. Measured as private memory of a Windows process (1 MB = 10^6 bytes). / İz çizgileri her adımda bırakılmış tüm parçacıkları taşır; bu nedenle sayıları arttıkça güncelleme süresi de uzar. Uzun hesaplarda daha az tohum kullanın. Ölçüm, bir Windows sürecinin özel belleğidir.
+
+[example_solver_tracking.f90](../examples/example_solver_tracking.f90) tracks streaklines in a time loop and writes them at the end. / İz çizgilerini zaman döngüsü içinde izler ve sonunda yazar.
+
+```powershell
+example_solver_tracking streaklines.vtp
 ```
 
 ## Tubes and tracer output / Tüpler ve izleyici çıktısı

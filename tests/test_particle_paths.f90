@@ -43,6 +43,11 @@ program test_particle_paths
         call check_streak_exit()
     case ('particles')
         call check_particles()
+    case ('solver')
+        call check_two_steps()
+        call check_solver_loop(even,start)
+        call check_solver_loop(uneven,start)
+        call check_solver_many()
     case default
         error stop 'mode'
     end select
@@ -749,5 +754,125 @@ contains
         call expect_particles(tracer,even,seeds,1)
         call tracer%Delete()
         call source%Delete()
+    end subroutine
+
+    ! The source keeps two steps, and all filters follow the solver.
+    subroutine check_solver_loop(times, seeds)
+        real(rp), intent(in) :: times(:), seeds(:,:)
+        type(ForVtkTemporalSource) :: source
+        type(vtkParticlePathFilter) :: path
+        type(vtkStreaklineFilter) :: streak
+        type(vtkParticleTracer) :: tracer
+        integer :: k
+
+        call make_parabola(source,times(1:0))
+        call source%SetNoPriorTemporalAccessInformationKey()
+        call path%New()
+        call connect(path,source,seeds)
+        call streak%New()
+        call connect(streak,source,seeds)
+        call tracer%New()
+        call connect(tracer,source,seeds)
+        call tracer%SetForceReinjectionEveryNSteps(2_ip)
+        do k = 1, size(times)
+            call add_parabola(source,times(k:k),98_id)
+            if (source%GetNumberOfTimeSteps() /= int(k,id)) error stop 'number of added steps'
+            call path%UpdateTimeStep(times(k))
+            call streak%UpdateTimeStep(times(k))
+            call tracer%UpdateTimeStep(times(k))
+            call expect_parabola(path,times(1:k),seeds)
+            call expect_streaks(streak,times(1:k),seeds)
+            call expect_particles(tracer,times(1:k),seeds,2)
+        end do
+        call source%Delete()
+        call path%Delete()
+        call streak%Delete()
+        call tracer%Delete()
+    end subroutine
+
+    subroutine check_solver_many()
+        real(rp) :: seeds(3,400)
+        call many_seeds(seeds)
+        call check_solver_loop(even,seeds)
+    end subroutine
+
+    subroutine check_two_steps()
+        type(ForVtkTemporalSource) :: source
+        type(vtkParticlePathFilter) :: path, late
+        type(vtkStreaklineFilter) :: streak
+        type(vtkPolyData) :: seeds
+        real(rp) :: velocity(3,98)
+        logical :: ok
+
+        call source%SetNoPriorTemporalAccessInformationKey(ok)
+        if (ok) error stop 'two steps without New'
+        velocity = 1._rp
+        call make_parabola(source,uneven(1:0))
+        call source%SetNoPriorTemporalAccessInformationKey()
+        call source%SetNoPriorTemporalAccessInformationKey(ok)
+        if (.not. ok) error stop 'two steps again before the first step'
+        call path%New()
+        call connect(path,source,start)
+        call path%UpdateTimeStep(0.5_rp,ok)
+        if (ok) error stop 'update before the first step'
+        call add_parabola(source,uneven(1:2),98_id)
+        call source%SetNoPriorTemporalAccessInformationKey(ok)
+        if (ok) error stop 'two steps after the first step'
+
+        ! The path needs the first step, which a third one would replace.
+        call source%AddTimeStep(uneven(3),velocity,ok)
+        if (ok .or. source%GetNumberOfTimeSteps() /= 2_id) error stop 'lost step'
+        ! Before the first step, again, and two steps in one call
+        call path%UpdateTimeStep(-1._rp)
+        call path%UpdateTimeStep(0.55_rp)
+        call expect_parabola(path,uneven(1:1),start)
+        call add_parabola(source,uneven(3:3),98_id)
+        call path%UpdateTimeStep(100._rp)
+        call expect_parabola(path,uneven(1:3),start)
+        ! The same step again, also between two steps
+        call path%UpdateTimeStep(uneven(3))
+        call path%UpdateTimeStep(1.12_rp)
+        call expect_parabola(path,uneven(1:3),start)
+
+        ! Refused calls change nothing.
+        call path%UpdateTimeStep(uneven(2),ok)
+        if (ok) error stop 'earlier time with two steps'
+        call make_seeds(seeds,start)
+        call path%SetInputData(1_ip,seeds,ok)
+        if (ok) error stop 'other seeds with two steps'
+        call late%New()
+        call late%SetInputData(1_ip,seeds)
+        call late%ForVtkSetInputSource(source,ok)
+        if (ok) error stop 'filter after the first step was dropped'
+        call late%UpdateTimeStep(uneven(3),ok)
+        if (ok) error stop 'update without a source'
+        call late%Delete()
+        call seeds%Delete()
+        call add_parabola(source,uneven(4:4),98_id)
+        call path%UpdateTimeStep(uneven(4))
+        call expect_parabola(path,uneven(1:4),start)
+        call path%Delete()
+        ! No filter is left that needs a step.
+        call add_parabola(source,uneven(5:6),98_id)
+        if (source%GetNumberOfTimeSteps() /= 6_id) error stop 'steps after the filter'
+        call source%Delete()
+
+        ! A deleted filter does not stop the solver, a filter that waits does.
+        call make_parabola(source,uneven(1:0))
+        call source%SetNoPriorTemporalAccessInformationKey()
+        call path%New()
+        call connect(path,source,start)
+        call streak%New()
+        call connect(streak,source,start)
+        call add_parabola(source,uneven(1:2),98_id)
+        call streak%UpdateTimeStep(uneven(2))
+        call source%AddTimeStep(uneven(3),velocity,ok)
+        if (ok) error stop 'step of the second filter'
+        call path%Delete()
+        call add_parabola(source,uneven(3:3),98_id)
+        call source%Delete()
+        call streak%UpdateTimeStep(uneven(3))
+        call expect_streaks(streak,uneven(1:3),start)
+        call streak%Delete()
     end subroutine
 end program

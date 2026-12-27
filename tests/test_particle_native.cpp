@@ -34,10 +34,12 @@
 #endif
 FV_IMPORT void* ForVtkTemporalSource_New();
 FV_IMPORT int ForVtkTemporalSource_SetMesh(void*, void*);
+FV_IMPORT int ForVtkTemporalSource_SetNoPriorTemporalAccessInformationKey(void*);
 FV_IMPORT int ForVtkTemporalSource_AddTimeStep(void*, double, const double*, long long);
 FV_IMPORT void* vtkParticleTracer_New();
 FV_IMPORT void vtkParticleTracer_SetForceReinjectionEveryNSteps(void*, int);
 FV_IMPORT void* vtkStreaklineFilter_New();
+FV_IMPORT void* vtkParticlePathFilter_New();
 FV_IMPORT int vtkParticleTracerBase_ForVtkSetInputSource(void*, void*);
 FV_IMPORT int vtkParticleTracerBase_SetInputData(void*, int, void*);
 FV_IMPORT int vtkParticleTracerBase_UpdateTimeStep(void*, double);
@@ -160,6 +162,77 @@ void Compare(const std::map<Key, std::vector<double>>& a, const std::map<Key, st
     Check(error < 1e-5, text);
 }
 
+vtkSmartPointer<vtkPolyData> Output(void* filter) {
+    vtkSmartPointer<vtkPolyData> data;
+    data.TakeReference(static_cast<vtkPolyData*>(vtkParticleTracerBase_GetOutput(filter)));
+    return data;
+}
+
+// Equal points, arrays and cells, in the same order
+void CheckSame(vtkPolyData* a, vtkPolyData* b) {
+    Check(a->GetNumberOfPoints() > 0 && a->GetNumberOfPoints() == b->GetNumberOfPoints(), "path points");
+    Check(a->GetNumberOfCells() == b->GetNumberOfCells(), "path cells");
+    Check(a->GetPointData()->GetNumberOfArrays() == b->GetPointData()->GetNumberOfArrays(), "path arrays");
+    const auto same = [](vtkDataArray* x, vtkDataArray* y) {
+        Check(x && y && x->GetNumberOfComponents() == y->GetNumberOfComponents(), "path components");
+        for (vtkIdType i = 0; i < x->GetNumberOfTuples(); ++i)
+            for (int c = 0; c < x->GetNumberOfComponents(); ++c)
+                Check(x->GetComponent(i, c) == y->GetComponent(i, c), x->GetName() ? x->GetName() : "path position");
+    };
+    same(a->GetPoints()->GetData(), b->GetPoints()->GetData());
+    for (int i = 0; i < a->GetPointData()->GetNumberOfArrays(); ++i)
+        same(a->GetPointData()->GetArray(i), b->GetPointData()->GetArray(a->GetPointData()->GetArrayName(i)));
+    for (vtkIdType c = 0; c < a->GetNumberOfCells(); ++c) {
+        vtkNew<vtkIdList> p, q;
+        a->GetCellPoints(c, p);
+        b->GetCellPoints(c, q);
+        Check(p->GetNumberOfIds() == q->GetNumberOfIds() && std::equal(p->begin(), p->end(), q->begin()), "path cell");
+    }
+}
+
+// A source that keeps two steps gives the results of VTK with all steps. One
+// more tracer runs only after every second step.
+void CheckTwoSteps(NativeSource* native, void* all, vtkPolyData* seeds, bool rotation) {
+    auto grid = MakeGrid();
+    void* source = ForVtkTemporalSource_New();
+    Check(ForVtkTemporalSource_SetMesh(source, grid) == 1, "mesh");
+    Check(ForVtkTemporalSource_SetNoPriorTemporalAccessInformationKey(source) == 1, "two steps");
+    void* const filters[] = {vtkParticleTracer_New(), vtkParticleTracer_New(), vtkStreaklineFilter_New(),
+                             vtkParticlePathFilter_New(), vtkParticlePathFilter_New()};
+    for (void* filter : filters) {
+        Check(vtkParticleTracerBase_ForVtkSetInputSource(filter, filter == filters[4] ? all : source) == 1, "source");
+        Check(vtkParticleTracerBase_SetInputData(filter, 1, seeds) == 1, "seeds");
+    }
+    vtkParticleTracer_SetForceReinjectionEveryNSteps(filters[0], 2);
+    vtkParticleTracer_SetForceReinjectionEveryNSteps(filters[1], 1);
+    vtkNew<vtkParticleTracer> expected[2];
+    for (int i = 0; i < 2; ++i) {
+        vtkNew<vtkPolyData> copy;
+        copy->DeepCopy(seeds);
+        expected[i]->SetInputConnection(0, native->GetOutputPort());
+        expected[i]->SetInputData(1, copy);
+        expected[i]->SetForceReinjectionEveryNSteps(2 - i);
+    }
+    for (size_t k = 0; k < native->Times.size(); ++k) {
+        const double t = native->Times[k];
+        Check(ForVtkTemporalSource_AddTimeStep(source, t, MakeVelocity(grid, t)->GetPointer(0), grid->GetNumberOfPoints()) == 1, "time step");
+        const auto update = [t](void* filter) { Check(vtkParticleTracerBase_UpdateTimeStep(filter, t) == 1, "update"); };
+        for (int i : {0, 2, 3, 4}) update(filters[i]);
+        expected[0]->UpdateTimeStep(t);
+        expected[1]->UpdateTimeStep(t);
+        Compare(Particles(Output(filters[0]), rotation), Particles(expected[0]->GetOutput(), rotation), "two steps, vtkParticleTracer");
+        const auto each = Particles(expected[1]->GetOutput(), rotation);
+        Compare(Particles(Output(filters[2]), rotation), each, "two steps, vtkStreaklineFilter");
+        CheckSame(Output(filters[3]), Output(filters[4]));
+        if (k % 2) {
+            update(filters[1]);
+            Compare(Particles(Output(filters[1]), rotation), each, "two steps, every second update");
+        }
+    }
+    static_cast<vtkObjectBase*>(source)->Delete();
+    for (void* filter : filters) static_cast<vtkObjectBase*>(filter)->Delete();
+}
+
 std::vector<std::array<double, 3>> SortedPoints(vtkPolyData* data) {
     std::vector<std::array<double, 3>> points(static_cast<size_t>(data->GetNumberOfPoints()));
     for (size_t i = 0; i < points.size(); ++i) data->GetPoint(static_cast<vtkIdType>(i), points[i].data());
@@ -188,11 +261,6 @@ int main(int argc, char** argv) {
             Check(vtkParticleTracerBase_ForVtkSetInputSource(filter, source) == 1, "source");
             Check(vtkParticleTracerBase_SetInputData(filter, 1, seeds) == 1, "seeds");
         };
-        const auto output = [](void* filter) {
-            vtkSmartPointer<vtkPolyData> data;
-            data.TakeReference(static_cast<vtkPolyData*>(vtkParticleTracerBase_GetOutput(filter)));
-            return data;
-        };
 
         std::map<Key, std::vector<double>> last;
         for (const int every : {0, 2, 1}) {
@@ -208,8 +276,8 @@ int main(int argc, char** argv) {
             for (const double t : {native->Times[2], native->Times.back(), native->Times[1]}) {
                 expected->UpdateTimeStep(t);
                 Check(vtkParticleTracerBase_UpdateTimeStep(tracer, t) == 1, "tracer update");
-                Check(output(tracer)->GetNumberOfCells() == expected->GetOutput()->GetNumberOfCells(), "tracer cells");
-                Compare(Particles(output(tracer), rotation), Particles(expected->GetOutput(), rotation), "vtkParticleTracer");
+                Check(Output(tracer)->GetNumberOfCells() == expected->GetOutput()->GetNumberOfCells(), "tracer cells");
+                Compare(Particles(Output(tracer), rotation), Particles(expected->GetOutput(), rotation), "vtkParticleTracer");
             }
             expected->UpdateTimeStep(native->Times.back());
             last = Particles(expected->GetOutput(), rotation);
@@ -220,7 +288,7 @@ int main(int argc, char** argv) {
         Check(std::string(static_cast<vtkObjectBase*>(streak)->GetClassName()) == "vtkStreaklineFilter", "class name");
         connect(streak);
         Check(vtkParticleTracerBase_UpdateTimeStep(streak, native->Times.back()) == 1, "streakline update");
-        auto lines = output(streak);
+        auto lines = Output(streak);
         // The same particles as a tracer that releases them in every step
         Compare(Particles(lines, rotation), last, "vtkStreaklineFilter particles");
         auto* seed = lines->GetPointData()->GetArray("InjectedPointId");
@@ -257,6 +325,7 @@ int main(int argc, char** argv) {
             Check(error < 1e-5, "native streakline points");
         }
         static_cast<vtkObjectBase*>(streak)->Delete();
+        CheckTwoSteps(native, source, seeds, rotation);
         static_cast<vtkObjectBase*>(source)->Delete();
     }
     std::puts("PARTICLE_NATIVE_PASS");

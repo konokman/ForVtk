@@ -19,6 +19,9 @@ module vtkParticleTracerBase_m
     !   infinity are refused.
     ! - An earlier time starts the forward tracking again. The filters cannot
     !   track particles backward in time.
+    ! - If the source keeps two steps (SetNoPriorTemporalAccessInformationKey), a
+    !   call uses only the new steps. An earlier time and other seeds are refused
+    !   after the first call.
     ! - Point arrays of the output: Velocity, ParticleAge (time since the start of
     !   the particle), InjectedPointId (number of the seed) and InjectionStepId
     !   (time step in which the particle started), with other VTK arrays.
@@ -67,7 +70,7 @@ contains
         if (present(ok)) then
             ok = success
         else if (.not. success) then
-            error stop 'ForVtkSetInputSource failed: the filter already has another source'
+            error stop 'ForVtkSetInputSource failed: the filter has another source, or the source dropped its first step'
         end if
     end subroutine
 
@@ -84,7 +87,7 @@ contains
         if (present(ok)) then
             ok = success
         else if (.not. success) then
-            error stop 'SetInputData failed: use port 1 and seeds with at least one point'
+            error stop 'SetInputData failed: use port 1 and seeds with a point, before the tracking if the source keeps two steps'
         end if
     end subroutine
 

@@ -18,11 +18,19 @@ module ForVtkTemporalSource_m
     !   solver have no effect. The array is named Velocity in VTK.
     ! - The time must be finite and larger than the time of the last step. A
     !   refused call changes nothing. Without ok it stops the program.
-    ! - All steps stay in memory until the source and its filters are deleted.
+    ! - All steps stay in memory until the source and its filters are deleted,
+    !   if SetNoPriorTemporalAccessInformationKey is not used.
+    ! - SetNoPriorTemporalAccessInformationKey is for tracking while the solver
+    !   runs. Call it before the first step. The source then keeps two steps, and
+    !   the filters go on from their last step. Update each filter after each
+    !   AddTimeStep. A step that a connected filter still needs is not dropped:
+    !   AddTimeStep is refused then. Connect the filters before the third step.
+    ! - GetNumberOfTimeSteps counts all added steps, also the dropped ones.
     type, extends(vtkObjectHandle) :: ForVtkTemporalSource
     contains
         procedure :: New => source_new
         procedure :: SetMesh => set_mesh
+        procedure :: SetNoPriorTemporalAccessInformationKey => keep_two_steps
         procedure :: AddTimeStep => add_time_step
         procedure :: GetNumberOfTimeSteps => number_of_time_steps
     end type
@@ -35,6 +43,12 @@ module ForVtkTemporalSource_m
         function set_mesh_c(p, grid) bind(c, name="ForVtkTemporalSource_SetMesh") result(status)
             import :: c_ptr, c_int
             type(c_ptr), value :: p, grid
+            integer(c_int) :: status
+        end function
+        function keep_two_steps_c(p) &
+                bind(c, name="ForVtkTemporalSource_SetNoPriorTemporalAccessInformationKey") result(status)
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
             integer(c_int) :: status
         end function
         function add_time_step_c(p, time, velocity, points) &
@@ -74,6 +88,20 @@ contains
         end if
     end subroutine
 
+    subroutine keep_two_steps(this, ok)
+        class(ForVtkTemporalSource), intent(inout) :: this
+        logical, optional, intent(out) :: ok
+        logical :: success
+
+        success = c_associated(this%GetInternalHandle())
+        if (success) success = keep_two_steps_c(this%GetInternalHandle()) == 1_c_int
+        if (present(ok)) then
+            ok = success
+        else if (.not. success) then
+            error stop 'SetNoPriorTemporalAccessInformationKey failed: call it before the first time step'
+        end if
+    end subroutine
+
     subroutine add_time_step(this, time, velocity, ok)
         class(ForVtkTemporalSource), intent(inout) :: this
         real(rp), intent(in) :: time
@@ -87,7 +115,7 @@ contains
         if (present(ok)) then
             ok = success
         else if (.not. success) then
-            error stop 'AddTimeStep failed: check the mesh, velocity(3,points) and increasing times'
+            error stop 'AddTimeStep failed: check the mesh, velocity(3,points), increasing times and the update of each filter'
         end if
     end subroutine
 

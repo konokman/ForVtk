@@ -233,13 +233,13 @@ foreach(mode IN ITEMS fields contract)
 endforeach()
 add_executable(test_particle_paths "${CORE}/tests/test_particle_paths.f90")
 target_link_libraries(test_particle_paths PRIVATE ForVtk::fortran)
-foreach(mode IN ITEMS analytic requests ownership limits streaklines particles)
+foreach(mode IN ITEMS analytic requests ownership limits streaklines particles solver)
   add_test(NAME particle_paths_${mode} COMMAND test_particle_paths "${mode}")
   set_property(TEST particle_paths_${mode} PROPERTY ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:${VTK_BIN}"
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 endforeach()
-foreach(mode IN ITEMS limits streaklines particles)
+foreach(mode IN ITEMS limits streaklines particles solver)
   add_test(NAME particle_threads_${mode} COMMAND test_particle_paths "${mode}")
   set_property(TEST particle_threads_${mode} PROPERTY ENVIRONMENT "VTK_SMP_BACKEND_IN_USE=STDThread" "VTK_SMP_MAX_THREADS=4")
   set_property(TEST particle_threads_${mode} PROPERTY ENVIRONMENT_MODIFICATION
