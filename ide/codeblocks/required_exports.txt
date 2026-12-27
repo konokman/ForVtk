@@ -1,6 +1,7 @@
 ForVtkLifecycleDiagnostics_Report
 ForVtkDemoScalars_Apply
 ForVtkTemporalSource_AddTimeStep
+ForVtkTemporalSource_AddTimeStepWithPoints
 ForVtkTemporalSource_GetNumberOfTimeSteps
 ForVtkTemporalSource_New
 ForVtkTemporalSource_SetMesh

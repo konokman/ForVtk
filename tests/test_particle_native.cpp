@@ -1,8 +1,12 @@
 // The particle filters of ForVtk against VTK classes that are used directly,
 // with a time source that is written only for this test.
+#include <vtkAbstractCellLocator.h>
+#include <vtkAlgorithm.h>
 #include <vtkCellType.h>
 #include <vtkDataArray.h>
 #include <vtkDoubleArray.h>
+#include <vtkGenericCell.h>
+#include <vtkIdList.h>
 #include <vtkInformation.h>
 #include <vtkInformationVector.h>
 #include <vtkNew.h>
@@ -36,6 +40,7 @@ FV_IMPORT void* ForVtkTemporalSource_New();
 FV_IMPORT int ForVtkTemporalSource_SetMesh(void*, void*);
 FV_IMPORT int ForVtkTemporalSource_SetNoPriorTemporalAccessInformationKey(void*);
 FV_IMPORT int ForVtkTemporalSource_AddTimeStep(void*, double, const double*, long long);
+FV_IMPORT int ForVtkTemporalSource_AddTimeStepWithPoints(void*, double, const double*, const double*, long long);
 FV_IMPORT void* vtkParticleTracer_New();
 FV_IMPORT void vtkParticleTracer_SetForceReinjectionEveryNSteps(void*, int);
 FV_IMPORT void* vtkStreaklineFilter_New();
@@ -54,12 +59,21 @@ void Check(bool ok, const char* text) {
     std::exit(1);
 }
 
-vtkSmartPointer<vtkUnstructuredGrid> MakeGrid() {
+// A moving mesh changes its place and the shape of its cells, which are then no
+// longer rectangular.
+bool Moving = false;
+
+vtkSmartPointer<vtkUnstructuredGrid> MakeGrid(double t = 0) {
     const vtkIdType n = 12;
     vtkNew<vtkPoints> points;
+    points->SetDataTypeToDouble();
     for (vtkIdType k = 0; k < 2; ++k)
         for (vtkIdType j = 0; j < n; ++j)
-            for (vtkIdType i = 0; i < n; ++i) points->InsertNextPoint(0.5 * i, 0.5 * j, 1.0 * k);
+            for (vtkIdType i = 0; i < n; ++i) {
+                const double x = 0.5 * i, y = 0.5 * j, s = Moving ? 1 : 0;
+                points->InsertNextPoint(x + s * (0.3 * t + 0.15 * std::sin(2 * y + 3 * t)),
+                                        y + s * 0.15 * std::sin(2 * x - 2 * t), 1.0 * k + s * 0.05 * std::sin(x + y + t));
+            }
     auto grid = vtkSmartPointer<vtkUnstructuredGrid>::New();
     grid->SetPoints(points);
     grid->Allocate(n * n);
@@ -83,6 +97,53 @@ vtkSmartPointer<vtkDoubleArray> MakeVelocity(vtkUnstructuredGrid* grid, double t
         velocity->InsertNextTuple3(0.4 + 0.2 * std::sin(x[1] + t), 0.3 * std::cos(x[0] - 2 * t), 0.02 * x[0] * (0.5 - x[2]));
     }
     return velocity;
+}
+
+// The mesh and the velocity of the solver at time t.
+void AddStep(void* source, double t) {
+    auto grid = MakeGrid(t);
+    auto velocity = MakeVelocity(grid, t);
+    const vtkIdType n = grid->GetNumberOfPoints();
+    const auto* points = static_cast<double*>(grid->GetPoints()->GetVoidPointer(0));
+    Check((Moving ? ForVtkTemporalSource_AddTimeStepWithPoints(source, t, velocity->GetPointer(0), points, n)
+                  : ForVtkTemporalSource_AddTimeStep(source, t, velocity->GetPointer(0), n)) == 1, "time step");
+}
+
+// Each time step has its own points, and its search structure finds the same
+// cells as a test of all cells.
+void CheckSearch(void* source, const std::vector<double>& times) {
+    auto* algorithm = vtkAlgorithm::SafeDownCast(static_cast<vtkObjectBase*>(source));
+    vtkNew<vtkGenericCell> cell;
+    int inside = 0, outside = 0;
+    std::vector<vtkSmartPointer<vtkUnstructuredGrid>> kept;
+    for (const double t : times) {
+        algorithm->UpdateTimeStep(t);
+        kept.push_back(vtkUnstructuredGrid::SafeDownCast(algorithm->GetOutputDataObject(0)));
+    }
+    // All steps are still there: look at them again from the first one.
+    for (size_t k = 0; k < times.size(); ++k) {
+        auto expected = MakeGrid(times[k]);
+        auto* grid = kept[k].Get();
+        for (vtkIdType i = 0; i < expected->GetNumberOfPoints(); ++i) {
+            double a[3], b[3];
+            grid->GetPoint(i, a);
+            expected->GetPoint(i, b);
+            Check(a[0] == b[0] && a[1] == b[1] && a[2] == b[2], "points of the time step");
+        }
+        Check(grid->GetNumberOfCells() == expected->GetNumberOfCells(), "cells of the time step");
+        for (int i = 0; i < 2000; ++i) {
+            double x[3] = {-0.5 + 0.0973 * (i % 80), -0.4 + 0.2571 * (i / 80), 0.4}, near[3], p[3], w[8], d;
+            int sub;
+            std::vector<vtkIdType> cells;
+            for (vtkIdType c = 0; c < expected->GetNumberOfCells(); ++c)
+                if (expected->GetCell(c)->EvaluatePosition(x, near, sub, p, d, w) == 1) cells.push_back(c);
+            const vtkIdType found = grid->GetCellLocator()->FindCell(x, 0, cell, sub, p, w);
+            Check(cells.empty() ? found < 0 : std::find(cells.begin(), cells.end(), found) != cells.end(), "cell search");
+            ++(cells.empty() ? outside : inside);
+        }
+    }
+    std::printf("cell search: %d points inside, %d outside\n", inside, outside);
+    Check(inside > 1000 && outside > 100, "search points");
 }
 
 class NativeSource : public vtkUnstructuredGridAlgorithm {
@@ -112,7 +173,7 @@ protected:
     int RequestData(vtkInformation*, vtkInformationVector**, vtkInformationVector* output) override {
         auto* info = output->GetInformationObject(0);
         const double t = info->Get(Pipeline::UPDATE_TIME_STEP());
-        auto grid = MakeGrid();
+        auto grid = MakeGrid(t);
         grid->GetPointData()->SetVectors(MakeVelocity(grid, t));
         auto* out = vtkUnstructuredGrid::GetData(info);
         out->ShallowCopy(grid);
@@ -215,7 +276,7 @@ void CheckTwoSteps(NativeSource* native, void* all, vtkPolyData* seeds, bool rot
     }
     for (size_t k = 0; k < native->Times.size(); ++k) {
         const double t = native->Times[k];
-        Check(ForVtkTemporalSource_AddTimeStep(source, t, MakeVelocity(grid, t)->GetPointer(0), grid->GetNumberOfPoints()) == 1, "time step");
+        AddStep(source, t);
         const auto update = [t](void* filter) { Check(vtkParticleTracerBase_UpdateTimeStep(filter, t) == 1, "update"); };
         for (int i : {0, 2, 3, 4}) update(filters[i]);
         expected[0]->UpdateTimeStep(t);
@@ -243,7 +304,8 @@ std::vector<std::array<double, 3>> SortedPoints(vtkPolyData* data) {
 
 int main(int argc, char** argv) {
     // The order of the points decides a part of Rotation, and threads change it.
-    const bool rotation = !(argc > 1 && std::string(argv[1]) == "threads");
+    const bool rotation = std::string(argv[argc - 1]) != "threads";
+    Moving = argc > 1 && std::string(argv[1]) == "moving";
     vtkNew<vtkPoints> points;
     for (int i = 0; i < 150; ++i) points->InsertNextPoint(0.27 + 0.33 * (i % 15), 0.31 + 0.47 * (i / 15), 0.4);
     vtkNew<vtkPolyData> seeds;
@@ -255,8 +317,8 @@ int main(int argc, char** argv) {
         auto grid = MakeGrid();
         void* source = ForVtkTemporalSource_New();
         Check(ForVtkTemporalSource_SetMesh(source, grid) == 1, "mesh");
-        for (const double t : native->Times)
-            Check(ForVtkTemporalSource_AddTimeStep(source, t, MakeVelocity(grid, t)->GetPointer(0), grid->GetNumberOfPoints()) == 1, "time step");
+        for (const double t : native->Times) AddStep(source, t);
+        CheckSearch(source, native->Times);
         const auto connect = [&](void* filter) {
             Check(vtkParticleTracerBase_ForVtkSetInputSource(filter, source) == 1, "source");
             Check(vtkParticleTracerBase_SetInputData(filter, 1, seeds) == 1, "seeds");

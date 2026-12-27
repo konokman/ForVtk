@@ -23,9 +23,10 @@ FV_API int vtkParticleTracerBase_ForVtkSetInputSource(void* p, void* data) {
     if (filter->GetNumberOfInputConnections(0) > 0)
         return filter->GetInputConnection(0, 0)->GetProducer() == source ? 1 : 0;
     if (!ForVtkConnectFilter(source, filter)) return 0;
-    // The mesh is fixed, but in the static mode VTK 9.6 computes the vorticity
-    // and rotation arrays with the velocity of the previous time step. This mode
-    // does not. It uses the one search structure of the source as well.
+    // A mesh can move, but its cells stay the same. A fixed mesh uses this mode
+    // too: in the static mode VTK 9.6 computes the vorticity and rotation arrays
+    // with the velocity of the previous time step. VTK takes the search structure
+    // of each time step from the source.
     filter->SetMeshOverTimeToSameTopology();
     filter->SetInputConnection(0, source->GetOutputPort());
     return 1;

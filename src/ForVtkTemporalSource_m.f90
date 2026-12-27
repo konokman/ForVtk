@@ -10,12 +10,19 @@ module ForVtkTemporalSource_m
     private
     public :: ForVtkTemporalSource
 
-    ! One fixed mesh and a velocity field for each time step.
+    ! A fixed or moving mesh and a velocity field for each time step.
     !
     ! - SetMesh copies the points and the cells, one time for all steps. Point
     !   and cell arrays of the mesh are not used. A second call is refused.
     ! - AddTimeStep copies velocity(3,points). Later changes to the array of the
     !   solver have no effect. The array is named Velocity in VTK.
+    ! - AddTimeStep(time,velocity,points) is for a moving mesh. It also copies
+    !   points(3,points), the positions of the mesh points at this time. Cells
+    !   and the order of the points stay as in SetMesh. The positions of SetMesh
+    !   are then not used. The first step decides: all steps have points or none.
+    ! - velocity is always the velocity of the flow in the fixed frame of the
+    !   positions, also on a moving mesh. An ALE solver that has the velocity
+    !   relative to the mesh must add the velocity of the mesh.
     ! - The time must be finite and larger than the time of the last step. A
     !   refused call changes nothing. Without ok it stops the program.
     ! - All steps stay in memory until the source and its filters are deleted,
@@ -31,7 +38,9 @@ module ForVtkTemporalSource_m
         procedure :: New => source_new
         procedure :: SetMesh => set_mesh
         procedure :: SetNoPriorTemporalAccessInformationKey => keep_two_steps
-        procedure :: AddTimeStep => add_time_step
+        procedure, private :: add_time_step
+        procedure, private :: add_moving_time_step
+        generic :: AddTimeStep => add_time_step, add_moving_time_step
         procedure :: GetNumberOfTimeSteps => number_of_time_steps
     end type
 
@@ -57,6 +66,15 @@ module ForVtkTemporalSource_m
             type(c_ptr), value :: p
             real(c_double), value :: time
             real(c_double), intent(in) :: velocity(*)
+            integer(c_long_long), value :: points
+            integer(c_int) :: status
+        end function
+        function add_moving_time_step_c(p, time, velocity, coordinates, points) &
+                bind(c, name="ForVtkTemporalSource_AddTimeStepWithPoints") result(status)
+            import :: c_ptr, c_int, c_long_long, c_double
+            type(c_ptr), value :: p
+            real(c_double), value :: time
+            real(c_double), intent(in) :: velocity(*), coordinates(*)
             integer(c_long_long), value :: points
             integer(c_int) :: status
         end function
@@ -116,6 +134,23 @@ contains
             ok = success
         else if (.not. success) then
             error stop 'AddTimeStep failed: check the mesh, velocity(3,points), increasing times and the update of each filter'
+        end if
+    end subroutine
+
+    subroutine add_moving_time_step(this, time, velocity, points, ok)
+        class(ForVtkTemporalSource), intent(inout) :: this
+        real(rp), intent(in) :: time
+        real(rp), contiguous, intent(in) :: velocity(:,:), points(:,:)
+        logical, optional, intent(out) :: ok
+        logical :: success
+
+        success = c_associated(this%GetInternalHandle()) .and. size(velocity, 1) == 3 .and. all(shape(points) == shape(velocity))
+        if (success) success = add_moving_time_step_c(this%GetInternalHandle(), real(time, c_double), velocity, points, &
+            size(velocity, 2, kind=c_long_long)) == 1_c_int
+        if (present(ok)) then
+            ok = success
+        else if (.not. success) then
+            error stop 'AddTimeStep failed: check the mesh, velocity(3,points), points(3,points), the times and the filters'
         end if
     end subroutine
 

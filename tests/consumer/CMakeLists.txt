@@ -231,6 +231,19 @@ foreach(mode IN ITEMS fields contract)
     "PATH=path_list_prepend:${VTK_BIN}"
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 endforeach()
+add_executable(test_moving_mesh "${CORE}/tests/test_moving_mesh.f90")
+target_link_libraries(test_moving_mesh PRIVATE ForVtk::fortran)
+foreach(mode IN ITEMS analytic piston limits solver)
+  add_test(NAME moving_mesh_${mode} COMMAND test_moving_mesh "${mode}")
+  set_property(TEST moving_mesh_${mode} PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:${VTK_BIN}"
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+endforeach()
+add_test(NAME moving_mesh_threads COMMAND test_moving_mesh solver)
+set_property(TEST moving_mesh_threads PROPERTY ENVIRONMENT "VTK_SMP_BACKEND_IN_USE=STDThread" "VTK_SMP_MAX_THREADS=4")
+set_property(TEST moving_mesh_threads PROPERTY ENVIRONMENT_MODIFICATION
+  "PATH=path_list_prepend:${VTK_BIN}"
+  "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 add_executable(test_particle_paths "${CORE}/tests/test_particle_paths.f90")
 target_link_libraries(test_particle_paths PRIVATE ForVtk::fortran)
 foreach(mode IN ITEMS analytic requests ownership limits streaklines particles solver)
