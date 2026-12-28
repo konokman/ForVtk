@@ -4,11 +4,11 @@
 
 [English](../README.md) | Türkçe
 
-# ForVtk v0.1.11-beta
+# ForVtk v0.1.12-beta
 
 ForVtk, VTK 9.6 (Visualization Toolkit) için nesne yönelimli Fortran bağları sunarak bilimsel görselleştirme, ağ işleme ve sayısal veri analizinin doğrudan Fortran üzerinden gerçekleştirilmesini sağlar.
 
-[Sürüm notları](RELEASE_NOTES_v0.1.11-beta.md) · [Doğrulama](VALIDATION.md)
+[Sürüm notları](RELEASE_NOTES_v0.1.12-beta.md) · [Doğrulama](VALIDATION.md)
 
 ## VTK Hakkında
 
@@ -32,6 +32,7 @@ Nightly API referansı, doğrulanan VTK 9.6 sürümünden farklılık gösterebi
 - Düz ve gradyan arka plan, threshold, yansıma ve 2B/3B eksenler. Bkz. [arka plan](BACKGROUND.md), [threshold](THRESHOLD.md), [yansıma](REFLECTION.md) ve [eksenler](AXIS.md).
 - STL ve PLY okuma/yazma, OBJ okuma ve VTP dönüşümü, yüzey normalleri ve kenar sınıflandırması.
 - Akım çizgileri (RK2/RK4/RK45, çift yön), akım yüzeyleri ve zamana bağlı ağ güncelleme desteği. [Akım çizgileri ve yüzeyleri](STREAMLINES.md).
+- Zamana bağlı akışta yörünge çizgileri, iz çizgileri ve parçacıklar; bellekteki zaman adımlarından, sabit, hareketli ve yeniden kurulan ağlarla, çözücü çalışırken de. [Parçacık izleme](STREAMLINES.md#pathlines-from-time-steps-in-memory--bellekteki-zaman-adımlarından-yörünge-çizgileri).
 - Vektör alanı analizi: kritik noktalar ve ayırıcı çizgiler, girdap çekirdeği çizgileri, paralel vektörler ve eşit aralıklı akım çizgileri; çizgilerin çevresinde tüpler. Bkz. [akım çizgileri](STREAMLINES.md#vector-field-analysis--vektör-alanı-analizi).
 - Animasyon için zamanlayıcılar, tuş adları ve Fortran nesnesi olan gözlemciler. [Zamanlayıcılar ve tuşlar](TIMERS.md).
 - Pencere boyutu ile izlenebilen veya tüketilebilen fare olayları. [Pencere boyutu ve fare](MOUSE.md).

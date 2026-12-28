@@ -1,5 +1,11 @@
 # Changelog / Değişiklik günlüğü
 
+## v0.1.12-beta
+
+- Particle tracking in unsteady flow from time steps in memory, with fixed, moving and new meshes; timers, key names, mouse events and window size; text positions that follow the window size. The ABI policy requires a clean rebuild of Fortran code with each new SDK.
+- Bellekteki zaman adımlarından zamana bağlı akışta parçacık izleme; sabit, hareketli ve yeniden kurulan ağlar; zamanlayıcılar, tuş adları, fare olayları ve pencere boyutu; pencere boyutunu izleyen metin konumları. ABI politikası, her yeni SDK ile Fortran kodunun temiz olarak yeniden derlenmesini gerektirir.
+- [Release notes / Sürüm notları](docs/RELEASE_NOTES_v0.1.12-beta.md)
+
 ## v0.1.11-beta
 
 - Vector field analysis, evenly spaced streamlines, tubes, and scene, mapper and scalar bar controls. The ABI policy requires a clean rebuild of Fortran code with each new SDK.

@@ -4,11 +4,11 @@
 
 English | [Türkçe](docs/README_TR.md)
 
-# ForVtk v0.1.11-beta
+# ForVtk v0.1.12-beta
 
 ForVtk provides object-oriented Fortran bindings for VTK 9.6 (Visualization Toolkit), enabling scientific visualization, mesh processing and numerical data analysis directly from Fortran.
 
-[Release notes](docs/RELEASE_NOTES_v0.1.11-beta.md) · [Validation](docs/VALIDATION.md)
+[Release notes](docs/RELEASE_NOTES_v0.1.12-beta.md) · [Validation](docs/VALIDATION.md)
 
 ## About VTK
 
@@ -32,6 +32,7 @@ The nightly API reference may differ from the validated VTK 9.6 release.
 - Solid and gradient backgrounds, threshold filtering, reflection, and 2D/3D axes. See [background](docs/BACKGROUND.md), [threshold](docs/THRESHOLD.md), [reflection](docs/REFLECTION.md) and [axes](docs/AXIS.md).
 - STL and PLY I/O, OBJ input and VTP conversion, surface normals and edge classification.
 - Streamlines (RK2/RK4/RK45, both directions), stream surfaces and transient mesh updates. [Flow paths](docs/STREAMLINES.md).
+- Pathlines, streaklines and particles in unsteady flow, from time steps in memory: fixed, moving and new meshes, also while the solver runs. [Particle tracking](docs/STREAMLINES.md#pathlines-from-time-steps-in-memory--bellekteki-zaman-adımlarından-yörünge-çizgileri).
 - Vector field analysis: critical points and separating lines, vortex core lines, parallel vectors and evenly spaced streamlines; tubes around lines. See [flow paths](docs/STREAMLINES.md#vector-field-analysis--vektör-alanı-analizi).
 - Timers for animation, key names and observers that are Fortran objects. [Timers and keys](docs/TIMERS.md).
 - Window size, and mouse events to watch or consume. [Window size and mouse](docs/MOUSE.md).

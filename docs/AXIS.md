@@ -26,9 +26,9 @@ TR: Uzunlukları, ok gövde/uç tipleri, yarıçapları, çözünürlükleri, et
 
 ## vtkAxisActor2D
 
-EN: Viewport axes with endpoints, ranges, ruler, ticks, visibility, title, label format, font factors, text properties and adjusted range queries. Add using renderer AddActor2D. `vtkCoordinate` and `vtkCaptionActor2D` are not exposed.
+EN: Viewport axes with endpoints, ranges, ruler, ticks, visibility, title, label format, font factors, text properties and adjusted range queries. Add using renderer AddActor2D. The coordinate objects of the axis and `vtkCaptionActor2D` are not exposed.
 
-TR: Ekran düzleminde uç noktaları, aralıkları, cetvel, bölüntü, görünürlük, başlık, etiket biçimi, yazı ölçekleri ve metin özellikleri ayarlanabilen eksen. Renderer AddActor2D ile eklenir. `vtkCoordinate` ve `vtkCaptionActor2D` binding kapsamında değildir.
+TR: Ekran düzleminde uç noktaları, aralıkları, cetvel, bölüntü, görünürlük, başlık, etiket biçimi, yazı ölçekleri ve metin özellikleri ayarlanabilen eksen. Renderer AddActor2D ile eklenir. Eksenin koordinat nesneleri ve `vtkCaptionActor2D` binding kapsamında değildir.
 
 ## Examples / Örnekler
 
