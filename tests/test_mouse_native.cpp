@@ -62,6 +62,7 @@ enum { Configure = 3, Move = 4, LeftPress = 5, LeftRelease = 6, Wheel = 11 };
 using Pair = std::array<int, 2>;
 using Action = std::function<void(vtkRenderWindowInteractor*, int)>;
 
+// It must live longer than the interactor: VTK calls Free when it deletes the command.
 struct Observer {
     Action action;
     int released = 0;
@@ -110,9 +111,9 @@ Pair position(void* i) {
 }
 
 void check_events() {
-    vtkNew<vtkGenericRenderWindowInteractor> i;
     std::vector<int> seen;
     Observer all;
+    vtkNew<vtkGenericRenderWindowInteractor> i;
     all.action = [&](vtkRenderWindowInteractor* caller, int event) {
         check(caller == i, "caller");
         seen.push_back(event);
@@ -168,13 +169,13 @@ void check_order() {
         std::vector<int> calls[2];
         int result[2];
         for (int side = 0; side < 2; ++side) {
+            std::vector<Observer> observers(items.size());
             vtkNew<FocusInteractor> i;
             i->SetInteractorStyle(nullptr);
             vtkNew<NativeCommand> style;
             style->action = [&](unsigned long) { calls[side].push_back(-1); return focus == 2; };
             i->AddObserver(vtkCommand::MouseMoveEvent, style);
             if (focus) i->GrabFocus(style);
-            std::vector<Observer> observers(items.size());
             for (int k = 0; k < static_cast<int>(items.size()); ++k) {
                 if (side == 0) {
                     vtkNew<NativeCommand> command;
@@ -205,10 +206,10 @@ void check_callbacks() {
     vtkOutputWindow::SetInstance(messages);
     // Each call of an observer has its own abort flag, also in nested events.
     for (int which = 0; which < 4; ++which) {
-        vtkNew<vtkGenericRenderWindowInteractor> i;
-        i->SetInteractorStyle(nullptr);
         int depth = 0, later = 0, inner = -1;
         Observer nested, last;
+        vtkNew<vtkGenericRenderWindowInteractor> i;
+        i->SetInteractorStyle(nullptr);
         nested.action = [&](vtkRenderWindowInteractor* caller, int) {
             const bool outer = depth++ == 0;
             if (outer) inner = caller->InvokeEvent(vtkCommand::MouseMoveEvent);
@@ -225,9 +226,9 @@ void check_callbacks() {
     // The left press observer of older programs takes every press. A passive
     // observer still gets it, a normal one does not.
     {
-        vtkNew<vtkGenericRenderWindowInteractor> i;
         int old = 0, seen = 0, lost = 0;
         Observer passive, normal;
+        vtkNew<vtkGenericRenderWindowInteractor> i;
         passive.action = [&](vtkRenderWindowInteractor*, int) { ++seen; };
         normal.action = [&](vtkRenderWindowInteractor*, int) { ++lost; };
         fv_pick_add_left(i, [](int x, int y, void* n) { *static_cast<int*>(n) += x == 12 && y == 34; }, &old);
@@ -314,10 +315,10 @@ Pair size_of(vtkRenderWindow* window) {
 }
 
 void check_size() {
-    Scene s;
     int events = 0;
     Pair in_event{-1, -1};
     Observer observer, press;
+    Scene s;
     observer.action = [&](vtkRenderWindowInteractor* caller, int event) {
         check(caller == s.i && event == Configure, "size event");
         ++events;
