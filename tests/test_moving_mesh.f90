@@ -4,7 +4,7 @@ program test_moving_mesh
     use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf
     use ForVtkTemporalSource_m, only: ForVtkTemporalSource
     use vtk_precision_m, only: ip, rp, id
-    use vtkCellType_m, only: VTK_HEXAHEDRON, VTK_TETRA, VTK_WEDGE, VTK_PYRAMID, VTK_QUAD
+    use vtkCellType_m, only: VTK_HEXAHEDRON, VTK_TETRA, VTK_WEDGE, VTK_PYRAMID, VTK_QUAD, VTK_POLYGON
     use vtkDataArray_m, only: vtkDataArray
     use vtkParticlePathFilter_m, only: vtkParticlePathFilter
     use vtkParticleTracerBase_m, only: vtkParticleTracerBase
@@ -58,6 +58,10 @@ program test_moving_mesh
         call check_layers()
     case ('remesh_limits')
         call check_refused_grids()
+        call check_state_after_refusal('new',.false.)
+        call check_state_after_refusal('new',.true.)
+        call check_state_after_refusal('some new',.false.)
+        call check_state_after_refusal('some new',.true.)
         call check_smaller_mesh()
     case default
         error stop 'mode'
@@ -758,6 +762,129 @@ contains
         call two%Delete()
         call none%Delete()
         call grid%Delete()
+    end subroutine
+
+    ! Two sources get the same steps. One of them also gets grids that it must refuse,
+    ! before and after each update of its filter, with the time of the next good step.
+    ! The paths must stay the same to the last bit, and be exact.
+    subroutine check_state_after_refusal(mesh, two_steps)
+        character(*), intent(in) :: mesh
+        logical, intent(in) :: two_steps
+        type(ForVtkTemporalSource) :: source, plain
+        type(vtkParticlePathFilter) :: path, plain_path
+        real(rp), allocatable :: xyz(:,:), plain_xyz(:,:)
+        real(rp) :: later
+        character(40) :: label
+        integer :: k
+
+        call source%New()
+        call plain%New()
+        if (two_steps) then
+            call source%SetNoPriorTemporalAccessInformationKey()
+            call plain%SetNoPriorTemporalAccessInformationKey()
+        end if
+        call path%New()
+        call plain_path%New()
+        call connect(path,source,start)
+        call connect(plain_path,plain,start)
+        do k = 1, size(even)
+            call next_step(source,mesh,'deform',k,even(k),xyz)
+            call next_step(plain,mesh,'deform',k,even(k),plain_xyz)
+            later = even(k)+0.5_rp
+            call refuse_bad_grids(source,later)
+            call path%UpdateTimeStep(even(k))
+            call plain_path%UpdateTimeStep(even(k))
+            call refuse_bad_grids(source,later)
+            call path%UpdateTimeStep(even(k))
+            if (source%GetNumberOfTimeSteps() /= plain%GetNumberOfTimeSteps()) error stop 'steps after a refused grid'
+            call compare_paths(path,plain_path)
+        end do
+        label = mesh//merge(', two steps',', all steps',two_steps)
+        call expect(path,even,start,size(even)*size(start,2),'state after refused grids, '//trim(label))
+        call check_history(path,even,start)
+        call path%Delete()
+        call plain_path%Delete()
+        call source%Delete()
+        call plain%Delete()
+    end subroutine
+
+    ! No points, no cells, a cell with a point that the grid does not have, and a cell
+    ! with 513 points
+    subroutine refuse_bad_grids(source, time)
+        type(ForVtkTemporalSource), intent(inout) :: source
+        real(rp), intent(in) :: time
+        type(vtkUnstructuredGrid) :: grid
+        type(vtkPoints) :: points
+        real(rp), allocatable :: xyz(:,:)
+        integer(id) :: i
+
+        call make_mesh(grid,6._rp,12_id,xyz)
+        call add_cell(grid,VTK_POLYGON,[(mod(i,size(xyz,2,kind=id)), i = 0_id, 512_id)])
+        call refused(source,time,flow(xyz,time),grid,'more than 512')
+        call grid%Delete()
+
+        ! The last point is removed after the cells were made.
+        call make_mesh(grid,6._rp,12_id,xyz)
+        call points%New()
+        do i = 1_id, size(xyz,2,kind=id)-1_id
+            if (points%InsertNextPoint(xyz(:,i)) /= i-1_id) error stop 'point'
+        end do
+        call grid%SetPoints(points)
+        call refused(source,time,flow(xyz(:,:size(xyz,2)-1),time),grid,'a point that the grid does not have')
+        call grid%Delete()
+
+        call grid%New()
+        call refused(source,time,xyz(:,:0),grid,'no points or no cells')
+        call grid%SetPoints(points)
+        call refused(source,time,flow(xyz(:,:size(xyz,2)-1),time),grid,'no points or no cells')
+        call grid%Delete()
+        call points%Delete()
+    end subroutine
+
+    subroutine compare_paths(path, other)
+        type(vtkParticlePathFilter), intent(in) :: path, other
+        character(17), parameter :: names(5) = [character(17) :: &
+            'Velocity','ParticleId','ParticleAge','InjectedPointId','InjectionStepId']
+        type(vtkPolyData) :: output(2)
+        type(vtkPoints) :: points(2)
+        type(vtkPointData) :: fields(2)
+        type(vtkDataArray) :: values(2)
+        real(rp) :: x(3), y(3)
+        integer(id) :: i
+        integer(ip) :: c
+        integer :: j, k
+        logical :: ok(2)
+
+        call path%GetOutput(output(1))
+        call other%GetOutput(output(2))
+        if (output(1)%GetNumberOfPoints() < 1_id .or. output(1)%GetNumberOfPoints() /= output(2)%GetNumberOfPoints() .or. &
+            output(1)%GetNumberOfCells() /= output(2)%GetNumberOfCells()) error stop 'size of the paths after a refused grid'
+        do k = 1, 2
+            call output(k)%GetPoints(points(k))
+            call output(k)%GetPointData(fields(k))
+        end do
+        do i = 0_id, output(1)%GetNumberOfPoints()-1_id
+            call points(1)%GetPoint(i,x,ok(1))
+            call points(2)%GetPoint(i,y,ok(2))
+            if (.not. all(ok) .or. any(x /= y)) error stop 'paths after a refused grid'
+        end do
+        do j = 1, size(names)
+            do k = 1, 2
+                call fields(k)%GetArray(trim(names(j)),values(k))
+            end do
+            do i = 0_id, output(1)%GetNumberOfPoints()-1_id
+                do c = 0_ip, merge(2_ip,0_ip,j == 1)
+                    if (values(1)%GetComponent(i,c) /= values(2)%GetComponent(i,c)) error stop 'fields after a refused grid'
+                end do
+            end do
+            call values(1)%Delete()
+            call values(2)%Delete()
+        end do
+        do k = 1, 2
+            call points(k)%Delete()
+            call fields(k)%Delete()
+            call output(k)%Delete()
+        end do
     end subroutine
 
     ! The mesh of make_mesh(..., 12, ...) with other points
