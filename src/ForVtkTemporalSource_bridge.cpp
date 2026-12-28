@@ -2,6 +2,9 @@
 #include "ForVtkTemporalAccess.hpp"
 
 #include <vtkAlgorithm.h>
+#include <vtkBoundingBox.h>
+#include <vtkCell.h>
+#include <vtkCellArray.h>
 #include <vtkDataObject.h>
 #include <vtkDoubleArray.h>
 #include <vtkFieldData.h>
@@ -9,6 +12,7 @@
 #include <vtkInformationVector.h>
 #include <vtkNew.h>
 #include <vtkObjectFactory.h>
+#include <vtkParticleTracerBase.h>
 #include <vtkPointData.h>
 #include <vtkPoints.h>
 #include <vtkSmartPointer.h>
@@ -20,6 +24,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 #include <new>
 #include <vector>
 
@@ -42,6 +47,12 @@ public:
         this->CacheCellBoundsOn();
         this->UseExistingSearchStructureOn();
         this->BuildLocator();
+        this->Ready = true;
+    }
+    // The mesh does not change. If the cells differ between the time steps, VTK
+    // turns UseExistingSearchStructure off, and each filter would build this again.
+    void BuildLocator() override {
+        if (!this->Ready) this->Superclass::BuildLocator();
     }
 
 protected:
@@ -50,8 +61,24 @@ protected:
 
 private:
     vtkSmartPointer<vtkUnstructuredGrid> Mesh;
+    bool Ready = false;
 };
 vtkStandardNewMacro(MeshLocator);
+
+// Why a time step was refused. ForVtkTemporalSource_m has the texts.
+enum Refusal {
+    Accepted = 0, NoMesh, BadTime, BadVelocity, BadPoints, StepInUse, OtherKind, EmptyMesh, BadCells, OtherDimension,
+    LargeCell, NoOverlap, NoMemory
+};
+
+bool Finite(vtkPoints* points) {
+    for (vtkIdType i = 0; i < points->GetNumberOfPoints(); ++i) {
+        double x[3];
+        points->GetPoint(i, x);
+        if (!std::isfinite(x[0]) || !std::isfinite(x[1]) || !std::isfinite(x[2])) return false;
+    }
+    return true;
+}
 }
 
 class ForVtkTemporalSource : public vtkUnstructuredGridAlgorithm {
@@ -62,7 +89,7 @@ public:
     // Copies points and cells. Consumers keep time steps with this mesh, so it
     // cannot be replaced.
     bool SetMesh(vtkUnstructuredGrid* grid) {
-        if (!grid || this->Mesh || grid->GetNumberOfPoints() < 1 || grid->GetNumberOfCells() < 1) return false;
+        if (!grid || this->Mesh || this->Changing || grid->GetNumberOfPoints() < 1 || grid->GetNumberOfCells() < 1) return false;
         vtkNew<vtkUnstructuredGrid> structure;
         structure->CopyStructure(grid);
         auto copy = vtkSmartPointer<vtkUnstructuredGrid>::New();
@@ -81,14 +108,33 @@ public:
 
     // With coordinates the mesh moves: each step has its own points and all
     // steps share the cells. The first step decides if the mesh moves.
-    bool AddTimeStep(double time, const double* velocity, vtkIdType points, const double* coordinates = nullptr) {
-        if (!this->Mesh || !velocity || !std::isfinite(time)) return false;
-        if (points != this->NumberOfPoints) return false;
-        if (!this->Times.empty() && time <= this->Times.back()) return false;
+    //
+    // If the first step has a grid, the cells can change. A later step has a new
+    // grid, or it uses the cells of the step before it, with or without new points.
+    Refusal AddTimeStep(double time, const double* velocity, vtkIdType points, const double* coordinates = nullptr,
+                        vtkUnstructuredGrid* grid = nullptr) {
+        const bool first = this->Times.empty();
+        const bool changing = grid != nullptr || this->Changing;
         const bool moving = coordinates != nullptr;
-        if (!this->Times.empty() && moving != this->Moving) return false;
+        if (grid && (this->Mesh || (!first && !this->Changing))) return OtherKind;
+        if (!grid && !this->Mesh && !this->Changing) return NoMesh;
+        if (!std::isfinite(time) || (!first && time <= this->Times.back())) return BadTime;
+        if (grid && (grid->GetNumberOfPoints() < 1 || grid->GetNumberOfCells() < 1)) return EmptyMesh;
+        if (!velocity || points != (grid ? grid->GetNumberOfPoints() : this->NumberOfPoints)) return BadVelocity;
+        if (!changing && !first && moving != this->Moving) return OtherKind;
         if (moving && !std::all_of(coordinates, coordinates + 3 * points, [](double x) { return std::isfinite(x); }))
-            return false;
+            return BadPoints;
+        if (grid) {
+            const Refusal refusal = this->CheckGrid(grid);
+            if (refusal != Accepted) return refusal;
+        }
+        if (changing && !first && (grid || moving)) {
+            // No particle can go on if the two meshes have no common place.
+            vtkBoundingBox box;
+            if (grid) box.SetBounds(grid->GetBounds());
+            else for (vtkIdType i = 0; i < points; ++i) box.AddPoint(coordinates[3 * i], coordinates[3 * i + 1], coordinates[3 * i + 2]);
+            if (!box.Intersects(vtkBoundingBox(this->Steps.back()->Mesh->GetBounds()))) return NoOverlap;
+        }
         const bool drop = this->TwoSteps && this->Times.size() == 2;
         vtkSmartPointer<vtkDoubleArray> field;
         if (drop) {
@@ -97,10 +143,10 @@ public:
             bool reuse = true;
             for (const auto& client : this->Clients) {
                 if (!client.Filter) continue;
-                if (client.Last < this->Dropped) return false;
+                if (client.Last < this->Dropped) return StepInUse;
                 if (client.Last == this->Dropped) reuse = false;
             }
-            if (reuse) field = this->Fields.front();
+            if (reuse && this->Fields.front()->GetNumberOfTuples() == points) field = this->Fields.front();
         }
         if (!field) {
             field = vtkSmartPointer<vtkDoubleArray>::New();
@@ -109,12 +155,19 @@ public:
             field->SetNumberOfTuples(points);
         }
         vtkSmartPointer<vtkPoints> position;
-        vtkSmartPointer<vtkUnstructuredGrid> mesh;
-        if (moving) {
-            if (drop) {
+        std::shared_ptr<Step> next;
+        if (grid) {
+            vtkNew<vtkUnstructuredGrid> structure;
+            structure->CopyStructure(grid);
+            next = std::make_shared<Step>();
+            next->Mesh = vtkSmartPointer<vtkUnstructuredGrid>::New();
+            next->Mesh->DeepCopy(structure);
+        } else if (moving) {
+            if (drop && this->Steps.front().use_count() == 1) {
                 // Use the memory of the dropped points if nothing else refers to them.
-                auto* oldest = this->Steps.front().Mesh.Get();
-                if (oldest->GetReferenceCount() == 1 && oldest->GetPoints()->GetReferenceCount() == 1)
+                auto* oldest = this->Steps.front()->Mesh.Get();
+                if (oldest->GetReferenceCount() == 1 && oldest->GetPoints()->GetReferenceCount() == 1 &&
+                    oldest->GetNumberOfPoints() == points && oldest->GetPoints()->GetDataType() == VTK_DOUBLE)
                     position = oldest->GetPoints();
             }
             if (!position) {
@@ -122,27 +175,39 @@ public:
                 position->SetDataTypeToDouble();
                 position->SetNumberOfPoints(points);
             }
-            mesh = vtkSmartPointer<vtkUnstructuredGrid>::New();
-            mesh->CopyStructure(this->Mesh); // shares cells
-            this->Steps.reserve(this->Steps.size() + 1);
+            next = std::make_shared<Step>();
+            next->Mesh = vtkSmartPointer<vtkUnstructuredGrid>::New();
+            next->Mesh->CopyStructure(changing ? this->Steps.back()->Mesh : this->Mesh); // shares cells
+        } else if (changing) {
+            next = this->Steps.back(); // the same mesh and search structure
         }
+        this->Steps.reserve(this->Steps.size() + 1);
         this->Times.reserve(this->Times.size() + 1);
         this->Fields.reserve(this->Fields.size() + 1);
         std::copy(velocity, velocity + 3 * points, field->GetPointer(0));
         field->Modified();
-        if (moving) {
+        if (moving && !grid) {
             std::copy(coordinates, coordinates + 3 * points, static_cast<double*>(position->GetVoidPointer(0)));
             position->Modified();
-            mesh->SetPoints(position);
-            if (this->Times.empty()) {
+            next->Mesh->SetPoints(position);
+            if (first) {
                 // The points of SetMesh and their search structure are not used.
                 this->Mesh->SetPoints(nullptr);
                 this->Locator = nullptr;
             }
+        }
+        if (next) {
             if (drop) this->Steps.erase(this->Steps.begin());
-            this->Steps.push_back({mesh, nullptr});
+            this->Steps.push_back(next);
         }
         this->Moving = moving;
+        this->NumberOfPoints = points;
+        if (first && grid) {
+            this->Changing = true;
+            this->Dimension = grid->GetMaxSpatialDimension();
+            for (const auto& client : this->Clients)
+                if (client.Filter) this->SetMode(client.Filter);
+        }
         if (drop) {
             this->Fields.erase(this->Fields.begin());
             this->Times.erase(this->Times.begin());
@@ -151,8 +216,10 @@ public:
         this->Fields.push_back(field);
         this->Times.push_back(time);
         this->Modified();
-        return true;
+        return Accepted;
     }
+
+    Refusal LastRefusal = Accepted;
 
     vtkIdType GetNumberOfTimeSteps() const { return this->Dropped + static_cast<vtkIdType>(this->Times.size()); }
 
@@ -165,7 +232,7 @@ public:
         return true;
     }
 
-    bool Connect(vtkAlgorithm* filter) {
+    bool Connect(vtkParticleTracerBase* filter) {
         if (this->Dropped > 0) return false;
         this->Clients.erase(std::remove_if(this->Clients.begin(), this->Clients.end(),
                                            [](const Client& client) { return !client.Filter; }),
@@ -173,6 +240,7 @@ public:
         Client client;
         client.Filter = filter;
         this->Clients.push_back(client);
+        this->SetMode(filter);
         return true;
     }
 
@@ -242,10 +310,10 @@ protected:
             if (next != this->Times.begin()) step = static_cast<size_t>(next - this->Times.begin()) - 1;
         }
         auto* grid = vtkUnstructuredGrid::GetData(info);
-        if (this->Moving) {
-            // Points moved, so each step needs its own search structure. The
+        if (!this->Steps.empty()) {
+            // Points or cells changed, so the step has its own search structure. The
             // filters of one source share it, and it goes with the last of them.
-            auto& moved = this->Steps[step];
+            auto& moved = *this->Steps[step];
             vtkSmartPointer<MeshLocator> locator = moved.Locator.Get();
             if (!locator) {
                 locator = vtkSmartPointer<MeshLocator>::New();
@@ -268,7 +336,7 @@ protected:
 
 private:
     struct Client {
-        vtkWeakPointer<vtkAlgorithm> Filter;
+        vtkWeakPointer<vtkParticleTracerBase> Filter;
         vtkIdType Last = -1; // number of the last step that the filter used
         double Time = 0;
         bool Failed = false;
@@ -278,6 +346,38 @@ private:
         vtkSmartPointer<vtkUnstructuredGrid> Mesh;
         vtkWeakPointer<MeshLocator> Locator;
     };
+
+    // The cells stay the same if the mesh is from SetMesh. A fixed mesh uses this
+    // mode too: in the static mode VTK 9.6 computes the vorticity and rotation
+    // arrays with the velocity of the previous time step. VTK takes the search
+    // structure of each time step from this source.
+    //
+    // Cells that change need the other mode: the first one keeps the largest
+    // number of points in a cell from the first time step.
+    void SetMode(vtkParticleTracerBase* filter) const {
+        if (this->Changing) filter->SetMeshOverTimeToDifferent();
+        else filter->SetMeshOverTimeToSameTopology();
+    }
+
+    // VTK does not test these, and reads outside its arrays or gives wrong results.
+    Refusal CheckGrid(vtkUnstructuredGrid* grid) const {
+        const vtkIdType points = grid->GetNumberOfPoints();
+        if (!Finite(grid->GetPoints())) return BadPoints;
+        auto* cells = grid->GetCells();
+        vtkIdType used = 0;
+        for (vtkIdType c = 0; c < cells->GetNumberOfCells(); ++c) {
+            vtkIdType n;
+            const vtkIdType* ids;
+            cells->GetCellAtId(c, n, ids);
+            used += n;
+            for (vtkIdType i = 0; i < n; ++i)
+                if (ids[i] < 0 || ids[i] >= points) return BadCells;
+        }
+        if (used < 1) return BadCells;
+        if (grid->GetMaxCellSize() > VTK_CELL_SIZE) return LargeCell;
+        if (this->Changing && grid->GetMaxSpatialDimension() != this->Dimension) return OtherDimension;
+        return Accepted;
+    }
 
     Client* FindClient(vtkAlgorithm* filter) {
         for (auto& client : this->Clients)
@@ -292,10 +392,12 @@ private:
     vtkSmartPointer<vtkStaticCellLocator> Locator;
     std::vector<double> Times;
     std::vector<vtkSmartPointer<vtkDoubleArray>> Fields;
-    std::vector<Step> Steps; // moving mesh only, one for each time
+    std::vector<std::shared_ptr<Step>> Steps; // empty for a fixed mesh, or one for each time
     std::vector<Client> Clients;
     vtkIdType NumberOfPoints = 0;
     bool Moving = false;
+    bool Changing = false; // the time steps bring their cells
+    int Dimension = 0;     // of the cells, if they change
     vtkIdType Dropped = 0; // number of steps before Times.front()
     bool TwoSteps = false;
 };
@@ -304,7 +406,8 @@ vtkStandardNewMacro(ForVtkTemporalSource);
 
 bool ForVtkConnectFilter(vtkAlgorithm* source, vtkAlgorithm* filter) {
     auto* temporal = ForVtkTemporalSource::SafeDownCast(source);
-    return temporal && temporal->Connect(filter);
+    auto* tracer = vtkParticleTracerBase::SafeDownCast(filter);
+    return temporal && tracer && temporal->Connect(tracer);
 }
 
 bool ForVtkUpdateFilter(vtkAlgorithm* source, vtkAlgorithm* filter, double time) {
@@ -315,6 +418,18 @@ bool ForVtkUpdateFilter(vtkAlgorithm* source, vtkAlgorithm* filter, double time)
 bool ForVtkCannotRestart(vtkAlgorithm* source, vtkAlgorithm* filter) {
     auto* temporal = ForVtkTemporalSource::SafeDownCast(source);
     return temporal && temporal->CannotRestart(filter);
+}
+
+static int AddStep(void* p, double time, const double* velocity, long long points, const double* coordinates,
+                   vtkUnstructuredGrid* grid) {
+    if (!p) return 0;
+    auto* source = static_cast<ForVtkTemporalSource*>(p);
+    try {
+        source->LastRefusal = source->AddTimeStep(time, velocity, static_cast<vtkIdType>(points), coordinates, grid);
+    } catch (const std::bad_alloc&) {
+        source->LastRefusal = NoMemory;
+    }
+    return source->LastRefusal == Accepted ? 1 : 0;
 }
 
 extern "C" {
@@ -337,22 +452,27 @@ FV_API int ForVtkTemporalSource_SetNoPriorTemporalAccessInformationKey(void* p) 
 }
 
 FV_API int ForVtkTemporalSource_AddTimeStep(void* p, double time, const double* velocity, long long points) {
-    if (!p) return 0;
-    try {
-        return static_cast<ForVtkTemporalSource*>(p)->AddTimeStep(time, velocity, static_cast<vtkIdType>(points)) ? 1 : 0;
-    } catch (const std::bad_alloc&) {
-        return 0;
-    }
+    return AddStep(p, time, velocity, points, nullptr, nullptr);
 }
 
 FV_API int ForVtkTemporalSource_AddTimeStepWithPoints(void* p, double time, const double* velocity,
                                                      const double* coordinates, long long points) {
-    if (!p || !coordinates) return 0;
-    try {
-        return static_cast<ForVtkTemporalSource*>(p)->AddTimeStep(time, velocity, static_cast<vtkIdType>(points), coordinates) ? 1 : 0;
-    } catch (const std::bad_alloc&) {
-        return 0;
-    }
+    if (coordinates) return AddStep(p, time, velocity, points, coordinates, nullptr);
+    if (p) static_cast<ForVtkTemporalSource*>(p)->LastRefusal = BadPoints;
+    return 0;
+}
+
+FV_API int ForVtkTemporalSource_AddTimeStepWithMesh(void* p, double time, const double* velocity, void* data,
+                                                   long long points) {
+    auto* grid = vtkUnstructuredGrid::SafeDownCast(static_cast<vtkObjectBase*>(data));
+    if (grid) return AddStep(p, time, velocity, points, nullptr, grid);
+    if (p) static_cast<ForVtkTemporalSource*>(p)->LastRefusal = EmptyMesh;
+    return 0;
+}
+
+// Zero if the last time step was accepted.
+FV_API int ForVtkTemporalSource_GetRefusal(void* p) {
+    return p ? static_cast<ForVtkTemporalSource*>(p)->LastRefusal : 0;
 }
 
 FV_API long long ForVtkTemporalSource_GetNumberOfTimeSteps(void* p) {

@@ -15,6 +15,7 @@
 #include <vtkPointData.h>
 #include <vtkPoints.h>
 #include <vtkPolyData.h>
+#include <vtkSmartPointer.h>
 #include <vtkStreaklineFilter.h>
 #include <vtkStreamingDemandDrivenPipeline.h>
 #include <vtkUnstructuredGrid.h>
@@ -26,6 +27,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <initializer_list>
 #include <map>
 #include <string>
 #include <utility>
@@ -41,6 +43,8 @@ FV_IMPORT int ForVtkTemporalSource_SetMesh(void*, void*);
 FV_IMPORT int ForVtkTemporalSource_SetNoPriorTemporalAccessInformationKey(void*);
 FV_IMPORT int ForVtkTemporalSource_AddTimeStep(void*, double, const double*, long long);
 FV_IMPORT int ForVtkTemporalSource_AddTimeStepWithPoints(void*, double, const double*, const double*, long long);
+FV_IMPORT int ForVtkTemporalSource_AddTimeStepWithMesh(void*, double, const double*, void*, long long);
+FV_IMPORT int ForVtkTemporalSource_GetRefusal(void*);
 FV_IMPORT void* vtkParticleTracer_New();
 FV_IMPORT void vtkParticleTracer_SetForceReinjectionEveryNSteps(void*, int);
 FV_IMPORT void* vtkStreaklineFilter_New();
@@ -62,15 +66,21 @@ void Check(bool ok, const char* text) {
 // A moving mesh changes its place and the shape of its cells, which are then no
 // longer rectangular.
 bool Moving = false;
+// The solver makes a new mesh in each step, with other numbers and types of cells.
+bool Remesh = false;
+enum Cells { Hexa, Tetra, Mixed } Kind = Hexa;
 
 vtkSmartPointer<vtkUnstructuredGrid> MakeGrid(double t = 0) {
-    const vtkIdType n = 12;
+    const int step = Remesh ? static_cast<int>(std::lround(10 * t)) : 0;
+    const vtkIdType n = Remesh ? 7 + (step * 5) % 11 : 12;
+    const Cells kind = Remesh ? static_cast<Cells>((step + step / 10) % 3) : Kind;
+    const double h = 5.5 / static_cast<double>(n - 1);
     vtkNew<vtkPoints> points;
     points->SetDataTypeToDouble();
     for (vtkIdType k = 0; k < 2; ++k)
         for (vtkIdType j = 0; j < n; ++j)
             for (vtkIdType i = 0; i < n; ++i) {
-                const double x = 0.5 * i, y = 0.5 * j, s = Moving ? 1 : 0;
+                const double x = h * i, y = h * j, s = Moving ? 1 : 0;
                 points->InsertNextPoint(x + s * (0.3 * t + 0.15 * std::sin(2 * y + 3 * t)),
                                         y + s * 0.15 * std::sin(2 * x - 2 * t), 1.0 * k + s * 0.05 * std::sin(x + y + t));
             }
@@ -81,7 +91,27 @@ vtkSmartPointer<vtkUnstructuredGrid> MakeGrid(double t = 0) {
         for (vtkIdType i = 0; i + 1 < n; ++i) {
             const vtkIdType p = i + n * j, z = n * n;
             const vtkIdType ids[8] = {p, p + 1, p + n + 1, p + n, p + z, p + 1 + z, p + n + 1 + z, p + n + z};
-            grid->InsertNextCell(VTK_HEXAHEDRON, 8, ids);
+            const auto add = [&](int type, std::initializer_list<int> corners) {
+                std::vector<vtkIdType> cell;
+                for (const int c : corners) cell.push_back(ids[c]);
+                grid->InsertNextCell(type, static_cast<vtkIdType>(cell.size()), cell.data());
+            };
+            // A box of a mixed mesh is one hexahedron, two wedges, or three pyramids
+            // and tetrahedra.
+            const vtkIdType shape = kind == Hexa ? 0 : kind == Tetra ? 3 : (i + 2 * j) % 4;
+            if (shape == 0) {
+                add(VTK_HEXAHEDRON, {0, 1, 2, 3, 4, 5, 6, 7});
+            } else if (shape == 1) {
+                add(VTK_WEDGE, {0, 2, 1, 4, 6, 5});
+                add(VTK_WEDGE, {0, 3, 2, 4, 7, 6});
+            } else if (shape == 2) {
+                add(VTK_PYRAMID, {0, 1, 2, 3, 6});
+                add(VTK_PYRAMID, {0, 4, 5, 1, 6});
+                add(VTK_PYRAMID, {0, 3, 7, 4, 6});
+            } else {
+                for (const auto& c : {std::array<int, 2>{1, 2}, {2, 3}, {3, 7}, {7, 4}, {4, 5}, {5, 1}})
+                    add(VTK_TETRA, {0, c[0], c[1], 6});
+            }
         }
     return grid;
 }
@@ -104,6 +134,13 @@ void AddStep(void* source, double t) {
     auto grid = MakeGrid(t);
     auto velocity = MakeVelocity(grid, t);
     const vtkIdType n = grid->GetNumberOfPoints();
+    if (Remesh) {
+        Check(ForVtkTemporalSource_AddTimeStepWithMesh(source, t, velocity->GetPointer(0), grid, n) == 1, "new mesh");
+        // The source must not refer to the mesh or the velocity of the solver.
+        velocity->Fill(1e30);
+        grid->GetPoints()->GetData()->Fill(1e30);
+        return;
+    }
     const auto* points = static_cast<double*>(grid->GetPoints()->GetVoidPointer(0));
     Check((Moving ? ForVtkTemporalSource_AddTimeStepWithPoints(source, t, velocity->GetPointer(0), points, n)
                   : ForVtkTemporalSource_AddTimeStep(source, t, velocity->GetPointer(0), n)) == 1, "time step");
@@ -254,9 +291,8 @@ void CheckSame(vtkPolyData* a, vtkPolyData* b) {
 // A source that keeps two steps gives the results of VTK with all steps. One
 // more tracer runs only after every second step.
 void CheckTwoSteps(NativeSource* native, void* all, vtkPolyData* seeds, bool rotation) {
-    auto grid = MakeGrid();
     void* source = ForVtkTemporalSource_New();
-    Check(ForVtkTemporalSource_SetMesh(source, grid) == 1, "mesh");
+    if (!Remesh) Check(ForVtkTemporalSource_SetMesh(source, MakeGrid()) == 1, "mesh");
     Check(ForVtkTemporalSource_SetNoPriorTemporalAccessInformationKey(source) == 1, "two steps");
     void* const filters[] = {vtkParticleTracer_New(), vtkParticleTracer_New(), vtkStreaklineFilter_New(),
                              vtkParticlePathFilter_New(), vtkParticlePathFilter_New()};
@@ -294,6 +330,81 @@ void CheckTwoSteps(NativeSource* native, void* all, vtkPolyData* seeds, bool rot
     for (void* filter : filters) static_cast<vtkObjectBase*>(filter)->Delete();
 }
 
+// Meshes that VTK would use without a test.
+void CheckRefused() {
+    void* source = ForVtkTemporalSource_New();
+    const auto refused = [&](vtkUnstructuredGrid* grid, int reason, const char* text) {
+        const std::vector<double> velocity(3 * static_cast<size_t>(grid->GetNumberOfPoints()), 0.1);
+        Check(ForVtkTemporalSource_AddTimeStepWithMesh(source, 1, velocity.data(), grid, grid->GetNumberOfPoints()) == 0, text);
+        Check(ForVtkTemporalSource_GetRefusal(source) == reason, text);
+    };
+    for (const vtkIdType wrong : {vtkIdType(-1), vtkIdType(1) << 40}) {
+        auto grid = MakeGrid();
+        const vtkIdType ids[4] = {0, 1, 2, wrong < 0 ? wrong : grid->GetNumberOfPoints()};
+        grid->InsertNextCell(VTK_TETRA, 4, ids);
+        refused(grid, 8, "point of a cell");
+    }
+    auto grid = MakeGrid();
+    std::vector<vtkIdType> many(513);
+    for (size_t i = 0; i < many.size(); ++i) many[i] = static_cast<vtkIdType>(i) % grid->GetNumberOfPoints();
+    grid->InsertNextCell(VTK_POLYGON, 513, many.data());
+    refused(grid, 10, "large cell");
+    vtkNew<vtkPolyData> other;
+    const double velocity[3] = {0, 0, 0};
+    Check(ForVtkTemporalSource_AddTimeStepWithMesh(source, 1, velocity, other, 1) == 0 && ForVtkTemporalSource_GetRefusal(source) == 7, "no grid");
+    Check(ForVtkTemporalSource_AddTimeStepWithPoints(source, 1, velocity, nullptr, 1) == 0 && ForVtkTemporalSource_GetRefusal(source) == 4, "no points");
+    static_cast<vtkObjectBase*>(source)->Delete();
+}
+
+// Cells that change need the mode of VTK that does not keep the cell size of the
+// first step. The result can look right without it, so look at the mode.
+void CheckMode() {
+    for (const bool changing : {false, true})
+        for (const bool early : {false, true}) {
+            void* source = ForVtkTemporalSource_New();
+            vtkNew<vtkParticleTracer> filter;
+            const auto connect = [&] { Check(vtkParticleTracerBase_ForVtkSetInputSource(filter, source) == 1, "source"); };
+            auto grid = MakeGrid();
+            const vtkIdType n = grid->GetNumberOfPoints();
+            const std::vector<double> velocity(3 * static_cast<size_t>(n), 0.1);
+            if (early) connect();
+            if (!changing) Check(ForVtkTemporalSource_SetMesh(source, grid) == 1, "mesh");
+            Check((changing ? ForVtkTemporalSource_AddTimeStepWithMesh(source, 0, velocity.data(), grid, n)
+                            : ForVtkTemporalSource_AddTimeStep(source, 0, velocity.data(), n)) == 1, "first step");
+            if (!early) connect();
+            Check(filter->GetMeshOverTime() == (changing ? vtkParticleTracerBase::DIFFERENT : vtkParticleTracerBase::SAME_TOPOLOGY),
+                  "mode of VTK");
+            static_cast<vtkObjectBase*>(source)->Delete();
+        }
+}
+
+// Steps 1 and 2 have one mesh. Step 3 moves its points and drops step 1. Step 2
+// must keep its points.
+void CheckSharedMesh() {
+    void* source = ForVtkTemporalSource_New();
+    Check(ForVtkTemporalSource_SetNoPriorTemporalAccessInformationKey(source) == 1, "two steps");
+    auto grid = MakeGrid();
+    const vtkIdType n = grid->GetNumberOfPoints();
+    const std::vector<double> velocity(3 * static_cast<size_t>(n), 0.1);
+    const auto* points = static_cast<double*>(grid->GetPoints()->GetVoidPointer(0));
+    std::vector<double> moved(points, points + 3 * n);
+    for (double& x : moved) x += 0.25;
+    Check(ForVtkTemporalSource_AddTimeStepWithMesh(source, 1, velocity.data(), grid, n) == 1 &&
+              ForVtkTemporalSource_AddTimeStep(source, 2, velocity.data(), n) == 1 &&
+              ForVtkTemporalSource_AddTimeStepWithPoints(source, 3, velocity.data(), moved.data(), n) == 1, "shared mesh");
+    auto* algorithm = vtkAlgorithm::SafeDownCast(static_cast<vtkObjectBase*>(source));
+    for (const int step : {2, 3}) {
+        algorithm->UpdateTimeStep(step);
+        auto* output = vtkUnstructuredGrid::SafeDownCast(algorithm->GetOutputDataObject(0));
+        for (vtkIdType i = 0; i < n; ++i) {
+            double x[3];
+            output->GetPoint(i, x);
+            for (int c = 0; c < 3; ++c) Check(x[c] == (step == 2 ? points : moved.data())[3 * i + c], "points of a shared mesh");
+        }
+    }
+    static_cast<vtkObjectBase*>(source)->Delete();
+}
+
 std::vector<std::array<double, 3>> SortedPoints(vtkPolyData* data) {
     std::vector<std::array<double, 3>> points(static_cast<size_t>(data->GetNumberOfPoints()));
     for (size_t i = 0; i < points.size(); ++i) data->GetPoint(static_cast<vtkIdType>(i), points[i].data());
@@ -305,7 +416,10 @@ std::vector<std::array<double, 3>> SortedPoints(vtkPolyData* data) {
 int main(int argc, char** argv) {
     // The order of the points decides a part of Rotation, and threads change it.
     const bool rotation = std::string(argv[argc - 1]) != "threads";
-    Moving = argc > 1 && std::string(argv[1]) == "moving";
+    const std::string mode = argc > 1 ? argv[1] : "";
+    Remesh = mode == "remesh";
+    Moving = Remesh || mode.rfind("moving", 0) == 0;
+    Kind = mode == "moving_tetra" ? Tetra : mode == "moving_mixed" ? Mixed : Hexa;
     vtkNew<vtkPoints> points;
     for (int i = 0; i < 150; ++i) points->InsertNextPoint(0.27 + 0.33 * (i % 15), 0.31 + 0.47 * (i / 15), 0.4);
     vtkNew<vtkPolyData> seeds;
@@ -314,9 +428,8 @@ int main(int argc, char** argv) {
     for (const bool uneven : {true, false}) {
         vtkNew<NativeSource> native;
         native->Times = uneven ? std::vector<double>{0.5, 0.7, 1.4, 1.5, 2.5, 4.0} : std::vector<double>{0, 1, 2, 3, 4};
-        auto grid = MakeGrid();
         void* source = ForVtkTemporalSource_New();
-        Check(ForVtkTemporalSource_SetMesh(source, grid) == 1, "mesh");
+        if (!Remesh) Check(ForVtkTemporalSource_SetMesh(source, MakeGrid()) == 1, "mesh");
         for (const double t : native->Times) AddStep(source, t);
         CheckSearch(source, native->Times);
         const auto connect = [&](void* filter) {
@@ -389,6 +502,11 @@ int main(int argc, char** argv) {
         static_cast<vtkObjectBase*>(streak)->Delete();
         CheckTwoSteps(native, source, seeds, rotation);
         static_cast<vtkObjectBase*>(source)->Delete();
+    }
+    if (Remesh) {
+        CheckRefused();
+        CheckMode();
+        CheckSharedMesh();
     }
     std::puts("PARTICLE_NATIVE_PASS");
     return 0;

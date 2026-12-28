@@ -16,7 +16,7 @@ Mevcut type-bound bildirim envanterinden çıkarılan kullanıcıya yönelik isi
 | `vtkEvenlySpacedStreamlines2D` | `vtkEvenlySpacedStreamlines2D_m.f90` | `New`, `SetInputData`, `SetInputArrayToProcess`, `SetStartPosition`, `SetSeparatingDistance`, `Update`, `GetOutput` |
 | `vtkParallelVectors` | `vtkParallelVectors_m.f90` | `New`, `SetInputData`, `SetFirstVectorFieldName`, `SetSecondVectorFieldName`, `Update`, `GetOutput` |
 | `vtkVortexCore` | `vtkVortexCore_m.f90` | `New`, `SetInputData`, `SetInputArrayToProcess`, `Update`, `GetOutput` |
-| `ForVtkTemporalSource` (ForVtk helper, not a VTK class / ForVtk yardımcısı, VTK sınıfı değil) | `ForVtkTemporalSource_m.f90` | `New`, `SetMesh`, `SetNoPriorTemporalAccessInformationKey`, `AddTimeStep` (fixed mesh, or with `points` for a [moving mesh](STREAMLINES.md#moving-meshes--hareketli-ağlar) / sabit ağ ya da `points` ile hareketli ağ), `GetNumberOfTimeSteps` |
+| `ForVtkTemporalSource` (ForVtk helper, not a VTK class / ForVtk yardımcısı, VTK sınıfı değil) | `ForVtkTemporalSource_m.f90` | `New`, `SetMesh`, `SetNoPriorTemporalAccessInformationKey`, `AddTimeStep` (fixed mesh, or with `points` for a [moving mesh](STREAMLINES.md#moving-meshes--hareketli-ağlar), or with a grid for a [new mesh](STREAMLINES.md#new-meshes--yeni-ağlar) / sabit ağ, `points` ile hareketli ağ ya da ağ ile yeni ağ), `GetNumberOfTimeSteps` |
 | `vtkParticleTracerBase` (abstract / soyut) | `vtkParticleTracerBase_m.f90` | `ForVtkSetInputSource`, `SetInputData`, `UpdateTimeStep`, `GetOutput` |
 | `vtkParticlePathFilter` | `vtkParticlePathFilter_m.f90` | `New`; inherits / kalıtım: `vtkParticleTracerBase` |
 | `vtkStreaklineFilter` | `vtkStreaklineFilter_m.f90` | `New`; inherits / kalıtım: `vtkParticleTracerBase` |

@@ -92,11 +92,11 @@ ForVtk stops with a VTK error where the input would make VTK 9.6 crash or return
 
 `vtkParticlePathFilter` follows particles through a flow that changes with time. A streamline from `vtkStreamTracer` belongs to one instant; in unsteady flow the two are different.
 
-`ForVtkTemporalSource` gives the time steps to the filter. **It is a ForVtk helper. VTK has no class with this name.** It keeps one mesh and one velocity field for each time step in memory. The points of the mesh can [move](#moving-meshes--hareketli-ağlar). No VTU or PVD file is needed.
+`ForVtkTemporalSource` gives the time steps to the filter. **It is a ForVtk helper. VTK has no class with this name.** It keeps one mesh and one velocity field for each time step in memory. The points of the mesh can [move](#moving-meshes--hareketli-ağlar), and the solver can [make a new mesh](#new-meshes--yeni-ağlar). No VTU or PVD file is needed.
 
 `vtkParticlePathFilter`, parçacıkları zamanla değişen akışta izler. `vtkStreamTracer` akım çizgisi tek bir ana aittir; zamana bağlı akışta ikisi farklıdır.
 
-`ForVtkTemporalSource`, zaman adımlarını filtreye sunar. **ForVtk'ye özgü yardımcı bir sınıftır. VTK'da bu adda bir sınıf yoktur.** Bellekte bir ağ ve her zaman adımı için bir hız alanı tutar. Ağın noktaları [hareket edebilir](#moving-meshes--hareketli-ağlar). VTU veya PVD dosyası gerekmez.
+`ForVtkTemporalSource`, zaman adımlarını filtreye sunar. **ForVtk'ye özgü yardımcı bir sınıftır. VTK'da bu adda bir sınıf yoktur.** Bellekte bir ağ ve her zaman adımı için bir hız alanı tutar. Ağın noktaları [hareket edebilir](#moving-meshes--hareketli-ağlar), çözücü [yeni ağ kurabilir](#new-meshes--yeni-ağlar). VTU veya PVD dosyası gerekmez.
 
 ```fortran
 call source%New()
@@ -280,13 +280,13 @@ end do
 Both calls copy the arrays. A refused call changes nothing: `ok` is false, and without `ok` the program stops. / İki çağrı da dizileri kopyalar. Reddedilen çağrı hiçbir şeyi değiştirmez: `ok` yanlış olur, `ok` yoksa program durur.
 
 - **Every step or none.** The first step decides. A step of the other kind is refused, and so are a wrong array size and a position that is NaN or infinite. The positions of `SetMesh` are not used. / **Her adımda ya da hiçbirinde.** İlk adım belirler. Diğer türden adım reddedilir; yanlış dizi boyutu, NaN veya sonsuz konum da reddedilir. `SetMesh` içindeki konumlar kullanılmaz.
-- **The cells never change.** `SetMesh` works one time only, and a time step has no argument for cells. A different number of points is refused. ForVtk **cannot** see a new mesh with the same number of points, or points in another order: the results are then wrong without a message. / **Hücreler hiç değişmez.** `SetMesh` yalnız bir kez çalışır ve zaman adımında hücreler için argüman yoktur. Farklı nokta sayısı reddedilir. ForVtk, aynı sayıda noktası olan yeni bir ağı veya sırası değişmiş noktaları **fark edemez**; sonuçlar uyarısız yanlış olur.
+- **The cells stay the same after `SetMesh`.** `SetMesh` works one time only. A different number of points is refused. ForVtk **cannot** see a new mesh with the same number of points, or points in another order: the results are then wrong without a message. / **`SetMesh` sonrasında hücreler aynı kalır.** `SetMesh` yalnız bir kez çalışır. Farklı nokta sayısı reddedilir. ForVtk, aynı sayıda noktası olan yeni bir ağı veya sırası değişmiş noktaları **fark edemez**; sonuçlar uyarısız yanlış olur.
 - **Order.** The points must have the order of `SetMesh`. ForVtk does not test the shape of the cells: a cell that is turned inside out can give wrong results. / **Sıra.** Noktalar `SetMesh` ile aynı sırada olmalıdır. ForVtk hücrelerin biçimini denetlemez; ters dönmüş hücre yanlış sonuç verebilir.
 - **Between two steps** VTK takes the point in space, finds it in both meshes and interpolates the two velocities. It does not follow the mesh points. A pattern that moves with the mesh by more than a cell in one step is therefore smeared; use smaller time steps. / **İki adım arasında** VTK uzaydaki noktayı alır, iki ağda da bulur ve iki hızı ara değerler. Ağ noktalarını izlemez. Bu nedenle ağla birlikte bir adımda bir hücreden fazla ilerleyen yapılar bulanıklaşır; daha küçük zaman adımı kullanın.
 - **At a moving wall** a point can be in only one of the two meshes. VTK then uses this one velocity, so the error is larger there, see the table. A particle stays while it is in one of the two meshes, so its last point can be outside the mesh of that time. / **Hareketli duvarda** nokta iki ağdan yalnız birinde olabilir. VTK o zaman yalnız bu hızı kullanır, bu yüzden hata orada daha büyüktür; tabloya bakın. Parçacık iki ağdan birinin içindeyken izlenir; bu nedenle son noktası o anın ağının dışında kalabilir.
 - **Seeds do not move with the mesh.** A seed outside the mesh releases no particle. / **Tohumlar ağla birlikte hareket etmez.** Ağın dışında kalan tohum parçacık bırakmaz.
 - Two steps in memory work as with a fixed mesh. / İki adımlı bellek kipi sabit ağdaki gibi çalışır.
-- **New mesh.** If the solver makes a new mesh, start a new source and new filters with it. The paths then also start again. / **Yeni ağ.** Çözücü yeni bir ağ üretirse yeni bir kaynak ve yeni filtrelerle başlayın. Yörüngeler de yeniden başlar.
+- **New mesh.** If the solver can make a new mesh, do not use `SetMesh`: see [new meshes](#new-meshes--yeni-ağlar). / **Yeni ağ.** Çözücü yeni ağ kurabiliyorsa `SetMesh` kullanmayın: bkz. [yeni ağlar](#new-meshes--yeni-ağlar).
 
 | Piston, length 1 to 1.6 / Piston, uzunluk 1'den 1,6'ya | 4 steps / adım | 8 | 16 |
 |---|---|---|---|
@@ -297,7 +297,7 @@ Both calls copy the arrays. A refused call changes nothing: `ok` is false, and w
 
 These are distances from the exact solution. The ForVtk tests also compare with VTK used directly; there the difference is 0. This shows that ForVtk gives the result of VTK, not that the result is exact. / Bunlar kesin çözüme uzaklıklardır. ForVtk testleri ayrıca doğrudan kullanılan VTK ile karşılaştırır; orada fark 0'dır. Bu, ForVtk'nin VTK sonucunu verdiğini gösterir, sonucun kesin olduğunu değil.
 
-Not tested: data of a real ALE solver, moving meshes with tetrahedra or mixed cells. / Sınanmadı: gerçek bir ALE çözücünün verisi, dört yüzlü veya karışık hücreli hareketli ağlar.
+Moving meshes are tested with hexahedra, tetrahedra, and a mix with wedges and pyramids. Not tested: data of a real ALE solver, cells of higher order, polyhedra. / Hareketli ağlar altı yüzlü, dört yüzlü ve bunların kama ve piramitlerle karışımı ile sınandı. Sınanmadı: gerçek bir ALE çözücünün verisi, yüksek mertebeli hücreler, polihedronlar.
 
 Half the time step gives a quarter of the error inside, but only half of the error at the wall. / Zaman adımı yarıya inince hata içeride dörtte bire, duvarda ise yalnız yarıya iner.
 
@@ -322,6 +322,70 @@ VTK needs a new search structure for each step. This took about 0.14 s per step 
 
 ```powershell
 example_moving_mesh paths.vtp
+```
+
+### New meshes / Yeni ağlar
+
+Give the mesh with the time step if the solver makes a new one: after remeshing, refinement, or when layers of cells are added or removed. The number of points, the cells and their types can change. Particles keep their number, age and path.
+
+Çözücü yeni bir ağ kurduğunda ağı zaman adımıyla birlikte verin: yeniden ağ oluşturma, sıklaştırma, hücre katmanı ekleme veya çıkarma sonrasında. Nokta sayısı, hücreler ve hücre türleri değişebilir. Parçacıklar numarasını, yaşını ve yörüngesini korur.
+
+```fortran
+call source%New()                                      ! no SetMesh
+call source%AddTimeStep(time, velocity, grid)          ! first step: always a vtkUnstructuredGrid
+call source%AddTimeStep(time, velocity)                ! the mesh of the step before it
+call source%AddTimeStep(time, velocity, position)      ! its cells, with moved points
+call source%AddTimeStep(time, velocity, grid, ok, message)   ! a new mesh
+```
+
+- **`velocity(:,i)` belongs to point `i-1` of the last mesh.** It is the velocity of the flow in space, also after a new mesh; see [moving meshes](#moving-meshes--hareketli-ağlar) for ALE solvers. ForVtk copies points and cells. It does not use the arrays of the grid. / **`velocity(:,i)`, son ağın `i-1` numaralı noktasına aittir.** Yeni ağdan sonra da akışın uzaydaki hızıdır; ALE çözücüler için [hareketli ağlar](#moving-meshes--hareketli-ağlar) bölümüne bakın. ForVtk noktaları ve hücreleri kopyalar, ağın dizilerini kullanmaz.
+- **The first step decides.** After `SetMesh` a step with a grid is refused, and after a grid `SetMesh` is refused. / **İlk adım belirler.** `SetMesh` sonrasında ağ içeren adım, ağ içeren adımdan sonra da `SetMesh` reddedilir.
+- **No fields are moved from the old mesh to the new one.** Between two steps VTK finds the point in space in both meshes and interpolates the two velocities. / **Eski ağdan yeni ağa alan aktarılmaz.** VTK iki adım arasında uzaydaki noktayı iki ağda da bulur ve iki hızı ara değerler.
+- Two steps in memory work here too. / İki adımlı bellek kipi burada da çalışır.
+
+**A particle that is in only one of the two meshes gets the velocity of this one mesh, and VTK gives no error code.** This is the behaviour of VTK 9.6.2, and ForVtk does not change it. It happens at a moving wall, and where the new mesh has a hole or is smaller. A particle outside the new mesh stays to the end of the interval and is then removed: its path ends. Compare the number of particles if this is important.
+
+**İki ağdan yalnız birinin içinde olan parçacık bu ağın hızını alır ve VTK hata kodu vermez.** Bu, VTK 9.6.2'nin davranışıdır, ForVtk değiştirmez. Hareketli duvarda ve yeni ağın delikli ya da daha küçük olduğu yerde görülür. Yeni ağın dışında kalan parçacık aralığın sonuna kadar kalır, sonra çıkarılır: yörüngesi biter. Bu önemliyse parçacık sayısını karşılaştırın.
+
+**Refused steps.** A refused step changes nothing. `ok` is false and `message` has the reason; without `ok` the program stops with it. `message` works with all forms of `AddTimeStep`. / **Reddedilen adımlar.** Reddedilen adım hiçbir şeyi değiştirmez. `ok` yanlış olur, `message` nedeni verir; `ok` yoksa program bu nedenle durur. `message`, `AddTimeStep`'in her biçiminde kullanılabilir.
+
+| Refused / Reddedilen | Why / Neden |
+|---|---|
+| No points or no cells / Nokta veya hücre yok | Nothing to track in / İzlenecek yer yok |
+| A cell with a point number that the grid does not have / Ağda olmayan nokta numarası içeren hücre | VTK would read outside its arrays / VTK dizilerin dışını okurdu |
+| A position that is NaN or infinite / NaN veya sonsuz konum | VTK cannot search such a mesh / VTK böyle bir ağda arama yapamaz |
+| Other number of velocities than points / Nokta sayısından farklı hız sayısı | Often the array of the old mesh / Çoğu zaman eski ağın dizisi |
+| Cells of another dimension than in the first step / İlk adımdakinden farklı boyutta hücreler | For example a surface in place of the volume / Örneğin hacim yerine yüzey |
+| A mesh whose box does not touch the box of the mesh before it / Kutusu önceki ağın kutusuna değmeyen ağ | No particle could go on; often wrong units / Hiçbir parçacık devam edemezdi; çoğu zaman yanlış birim |
+| A cell with more than 512 points / 512'den çok noktalı hücre | Limit of VTK / VTK sınırı |
+
+ForVtk **cannot** see velocities in a wrong order, a relative velocity, cells that are turned inside out, or cells that overlap. / ForVtk yanlış sıralı hızları, bağıl hızı, ters dönmüş veya birbiriyle çakışan hücreleri **fark edemez**.
+
+**Accuracy** / **Doğruluk.** The piston of the table above, with a new mesh in each step (hexahedra and tetrahedra in turn, 10 to 16 layers), has the same errors as with the same cells. The velocity is linear in space there; for other flows each mesh adds its own interpolation error. / Yukarıdaki tablodaki piston, her adımda yeni ağla (sırayla altı yüzlü ve dört yüzlü, 10–16 katman) hücrelerin aynı kaldığı durumla aynı hataları verir. Orada hız uzayda doğrusaldır; başka akışlarda her ağ kendi ara değerleme hatasını ekler.
+
+**Memory** / **Bellek.** 1,000,000 points, one particle / nokta, tek parçacık:
+
+| Part, for each step / Bölüm, her adım için | 970,299 hexahedra / altı yüzlü | 5,821,794 tetrahedra / dört yüzlü |
+|---|---|---|
+| Velocity / Hız | 24 MB | 24 MB |
+| Positions / Konumlar | 24 MB | 24 MB |
+| Cells / Hücreler | 71 MB | 239 MB |
+| Search structure, only the two steps in use / Arama yapısı, yalnız kullanılan iki adım | 78 MB | 614 MB |
+
+| Two steps in memory, largest / İki adımlı bellek, en büyük | Hexahedra / Altı yüzlü | Tetrahedra / Dört yüzlü |
+|---|---|---|
+| New mesh in each step / Her adımda yeni ağ | 490 MB | 2066 MB |
+| Points move, same cells / Noktalar hareketli, aynı hücreler | 348 MB | |
+| Same mesh / Aynı ağ | 222 MB | |
+
+A new mesh is copied before the oldest one is released, so there are three meshes for a short time. Give a grid only in the steps with a new mesh. All steps in memory: 1110 MB for 8 steps with new hexahedra, 2063 MB for 16. The history of the particles does not depend on the mesh: 99 MB for 10,000 paths with 50 steps, as with a fixed mesh. The search structure took 0.13 s for each new mesh with hexahedra and 1.25 s with tetrahedra. / Yeni ağ, en eskisi bırakılmadan önce kopyalanır; bu nedenle kısa süre üç ağ bulunur. Ağı yalnız yeni ağ kurulan adımlarda verin. Tüm adımlar bellekteyken yeni altı yüzlü ağla 8 adım 1110 MB, 16 adım 2063 MB tutar. Parçacık geçmişi ağa bağlı değildir: 50 adımlı 10.000 yörünge, sabit ağdaki gibi 99 MB. Arama yapısı her yeni ağ için altı yüzlülerde 0,13 s, dört yüzlülerde 1,25 s sürdü.
+
+Not tested: data of a real solver, cells of higher order, polyhedra, meshes in several blocks. / Sınanmadı: gerçek bir çözücünün verisi, yüksek mertebeli hücreler, polihedronlar, çok bloklu ağlar.
+
+[example_changing_mesh.f90](../examples/example_changing_mesh.f90) moves the mesh with a piston and makes a new one when the cells become too long or too short. / Ağı pistonla birlikte hareket ettirir, hücreler çok uzayınca veya kısalınca yeni ağ kurar.
+
+```powershell
+example_changing_mesh paths.vtp
 ```
 
 ## Tubes and tracer output / Tüpler ve izleyici çıktısı
