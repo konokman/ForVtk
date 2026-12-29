@@ -301,7 +301,11 @@ if(FORVTK_DISPLAY_CHECKS)
   target_link_libraries(test_mouse_events PRIVATE ForVtk::fortran pick_pixels)
   add_test(NAME interactor_mouse COMMAND test_mouse_events)
   add_test(NAME pick_mouse COMMAND test_mouse_events window)
-  set_property(TEST interactor_observer pick_timer interactor_mouse pick_mouse PROPERTY ENVIRONMENT_MODIFICATION
+  add_executable(test_interactor_style "${CORE}/tests/test_interactor_style.f90")
+  target_link_libraries(test_interactor_style PRIVATE ForVtk::fortran pick_pixels)
+  add_test(NAME interactor_style COMMAND test_interactor_style)
+  add_test(NAME pick_style COMMAND test_interactor_style window)
+  set_property(TEST interactor_observer pick_timer interactor_mouse pick_mouse interactor_style pick_style PROPERTY ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:${VTK_BIN}"
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:pick_pixels>"
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")

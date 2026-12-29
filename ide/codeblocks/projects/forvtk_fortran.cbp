@@ -120,6 +120,8 @@
     <Unit filename="../../../src/ForVtkEnSightGoldVariables_m.f90" />
     <Unit filename="../../../src/vtkRenderer_m.f90" />
     <Unit filename="../../../src/vtkRenderWindow_m.f90" />
+    <Unit filename="../../../src/vtkInteractorStyle_m.f90" />
+    <Unit filename="../../../src/vtkInteractorStyleTrackballCamera_m.f90" />
     <Unit filename="../../../src/vtkRenderWindowInteractor_m.f90" />
     <Unit filename="../../../src/ForVtkDisplayHotkeys_m.f90" />
     <Unit filename="../../../src/ForVtkLifecycleDiagnostics_m.f90" />

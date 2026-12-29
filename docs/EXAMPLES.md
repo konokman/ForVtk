@@ -33,6 +33,7 @@ Run from the source root. / Kaynak kökünden çalıştırın.
 | `example_lookup_table` | [source](../examples/example_lookup_table.f90) |
 | `example_moving_mesh` | [source](../examples/example_moving_mesh.f90) |
 | `example_changing_mesh` | [source](../examples/example_changing_mesh.f90) |
+| `example_camera_style` | [source](../examples/example_camera_style.f90) |
 | `example_mouse_events` | [source](../examples/example_mouse_events.f90) |
 | `example_mesh_and_contour` | [source](../examples/example_mesh_and_contour.f90) |
 | `example_mixed_vtu_topology` | [source](../examples/example_mixed_vtu_topology.f90) |

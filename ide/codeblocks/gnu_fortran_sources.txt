@@ -117,6 +117,8 @@ vtkAxesActor_m.f90
 vtkAxisActor2D_m.f90
 vtkRenderer_m.f90
 vtkRenderWindow_m.f90
+vtkInteractorStyle_m.f90
+vtkInteractorStyleTrackballCamera_m.f90
 vtkRenderWindowInteractor_m.f90
 ForVtkDisplayHotkeys_m.f90
 ForVtkLifecycleDiagnostics_m.f90

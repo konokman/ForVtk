@@ -254,3 +254,41 @@ API int fv_interactor_get_repeat_count(void* i) {
     return i ? static_cast<vtkRenderWindowInteractor*>(i)->GetRepeatCount() : 0;
 }
 }
+
+// The camera control.
+#include <vtkInteractorStyle.h>
+#include <vtkInteractorStyleSwitch.h>
+
+namespace {
+// VTK 9.6 does not end a drag when the style changes. The old style then keeps
+// the focus and its timer, and goes on with the drag if it comes back. So end
+// the drag as the release of the button does.
+void end_drag(vtkInteractorObserver* observer) {
+    auto* style = vtkInteractorStyle::SafeDownCast(observer);
+    // The default style of VTK gives the events to one of its own styles.
+    if (auto* styles = vtkInteractorStyleSwitch::SafeDownCast(style)) style = styles->GetCurrentStyle();
+    if (!style || style->GetState() == VTKIS_NONE) return;
+    auto* interactor = style->GetInteractor();
+    if (!interactor || !interactor->GetRenderWindow()) return;
+    style->OnLeftButtonUp();
+    style->OnMiddleButtonUp();
+    style->OnRightButtonUp();
+}
+}
+
+extern "C" {
+// A style works for one interactor. VTK leaves it registered in the previous
+// one, which can later take it away from the new one. So remove it there first.
+API void fv_interactor_set_interactor_style(void* i, void* s) {
+    vtkSmartPointer<vtkRenderWindowInteractor> interactor = static_cast<vtkRenderWindowInteractor*>(i);
+    vtkSmartPointer<vtkInteractorStyle> style = static_cast<vtkInteractorStyle*>(s);
+    if (!interactor || !style || interactor->GetInteractorStyle() == style) return;
+    vtkSmartPointer<vtkRenderWindowInteractor> previous = style->GetInteractor();
+    if (previous && previous->GetInteractorStyle() == style) {
+        end_drag(style);
+        previous->SetInteractorStyle(nullptr);
+    }
+    end_drag(interactor->GetInteractorStyle());
+    interactor->SetInteractorStyle(style);
+}
+}

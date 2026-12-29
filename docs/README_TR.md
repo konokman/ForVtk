@@ -35,7 +35,7 @@ Nightly API referansı, doğrulanan VTK 9.6 sürümünden farklılık gösterebi
 - Zamana bağlı akışta yörünge çizgileri, iz çizgileri ve parçacıklar; bellekteki zaman adımlarından, sabit, hareketli ve yeniden kurulan ağlarla, çözücü çalışırken de. [Parçacık izleme](STREAMLINES.md#pathlines-from-time-steps-in-memory--bellekteki-zaman-adımlarından-yörünge-çizgileri).
 - Vektör alanı analizi: kritik noktalar ve ayırıcı çizgiler, girdap çekirdeği çizgileri, paralel vektörler ve eşit aralıklı akım çizgileri; çizgilerin çevresinde tüpler. Bkz. [akım çizgileri](STREAMLINES.md#vector-field-analysis--vektör-alanı-analizi).
 - Animasyon için zamanlayıcılar, tuş adları ve Fortran nesnesi olan gözlemciler. [Zamanlayıcılar ve tuşlar](TIMERS.md).
-- Pencere boyutu ile izlenebilen veya tüketilebilen fare olayları. [Pencere boyutu ve fare](MOUSE.md).
+- Pencere boyutu ile izlenebilen veya tüketilebilen fare olayları ve trackball kamera denetimi. [Pencere boyutu ve fare](MOUSE.md).
 - Sahne yönetimi: aktör kaldırma, gösterme ve gizleme; renk çubuğunun konum, boyut ve metin ayarları.
 - Bu sürümün yayın adayı doğrulaması: [doğrulama](VALIDATION.md).
 

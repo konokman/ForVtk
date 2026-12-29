@@ -90,6 +90,8 @@
       <File RelativePath="..\..\..\src\vtkRectilinearGrid_m.f90" />
       <File RelativePath="..\..\..\src\vtkRenderer_m.f90" />
       <File RelativePath="..\..\..\src\vtkRenderWindow_m.f90" />
+      <File RelativePath="..\..\..\src\vtkInteractorStyle_m.f90" />
+      <File RelativePath="..\..\..\src\vtkInteractorStyleTrackballCamera_m.f90" />
       <File RelativePath="..\..\..\src\vtkRenderWindowInteractor_m.f90" />
       <File RelativePath="..\..\..\src\vtkScalarBarActor_m.f90" />
       <File RelativePath="..\..\..\src\vtkSTLReader_m.f90" />

@@ -5,6 +5,7 @@ module vtkRenderWindowInteractor_m
     use ForVtkObjectHandleABI_m, only: c_register
     use vtkObjectHandle_m, only: vtkObjectHandle
     use vtkRenderWindow_m, only: vtkRenderWindow
+    use vtkInteractorStyle_m, only: vtkInteractorStyle
     use vtkDataSetMapper_m, only: vtkDataSetMapper
     implicit none
     private
@@ -40,6 +41,11 @@ module vtkRenderWindowInteractor_m
     !   down the position can be outside the window.
     ! - GetShiftKey, GetControlKey and GetAltKey are true if the key is down.
     ! - GetRepeatCount is 1 in the second press of a double click, else 0.
+    ! SetInteractorStyle selects the camera control and replaces the present one.
+    ! - Observers and your timers stay. A drag that is running ends.
+    ! - The interactor keeps its own reference to the style. A style works for one
+    !   interactor: a second one takes it away from the first.
+    ! - A style without New is ignored.
     type, extends(vtkObjectHandle) :: vtkRenderWindowInteractor
     contains
         procedure :: CreateRepeatingTimer => create_repeating_timer
@@ -55,6 +61,7 @@ module vtkRenderWindowInteractor_m
         procedure :: ForVtkAddObserver => add_observer
         procedure :: New => create
         procedure :: SetRenderWindow => set_window
+        procedure :: SetInteractorStyle => set_interactor_style
         procedure :: ForVtkHasRenderWindow => has_window
         procedure :: Initialize => initialize
         procedure :: Start => start
@@ -210,6 +217,10 @@ module vtkRenderWindowInteractor_m
             import c_ptr
             type(c_ptr), value :: i,w
         end subroutine
+        subroutine set_style_c(i, style) bind(c, name='fv_interactor_set_interactor_style')
+            import c_ptr
+            type(c_ptr), value :: i, style
+        end subroutine
         function has_window_c(i) bind(c, name='fv_interactor_has_window') result(ok)
             import c_ptr,c_int
             type(c_ptr), value :: i
@@ -243,6 +254,12 @@ contains
         type(vtkRenderWindow), intent(in) :: window
         if (c_associated(this%GetInternalHandle()) .and. c_associated(window%GetInternalHandle())) &
             call set_window_c(this%GetInternalHandle(), window%GetInternalHandle())
+    end subroutine
+    subroutine set_interactor_style(this, style)
+        class(vtkRenderWindowInteractor), intent(inout) :: this
+        class(vtkInteractorStyle), intent(in) :: style
+        if (c_associated(this%GetInternalHandle()) .and. c_associated(style%GetInternalHandle())) &
+            call set_style_c(this%GetInternalHandle(), style%GetInternalHandle())
     end subroutine
     logical function has_window(this)
         class(vtkRenderWindowInteractor), intent(in) :: this

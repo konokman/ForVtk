@@ -67,9 +67,29 @@ tag = interactor%ForVtkAddObserver('ConfigureEvent', my_observer)
 
 ## Camera control / Kamera denetimi
 
-The default camera control of VTK is "joystick": the view turns as long as the button is down. `ForVtkEnableDisplayModeHotkeys(interactor, actor)` selects "trackball", where the view follows the mouse: left button turns, with Shift moves, right button and wheel zoom.
+The default camera control of VTK is "joystick": the view turns as long as the button is down. With "trackball" the view follows the mouse: left button turns, with Shift moves, with Control rolls; the middle button moves; right button and wheel zoom.
 
-VTK'nın varsayılan kamera denetimi "joystick"tir: düğme basılı kaldıkça görünüm döner. `ForVtkEnableDisplayModeHotkeys(interactor, actor)`, görünümün fareyi izlediği "trackball" denetimini seçer: sol düğme döndürür, Shift ile kaydırır, sağ düğme ve tekerlek yakınlaştırır.
+VTK'nın varsayılan kamera denetimi "joystick"tir: düğme basılı kaldıkça görünüm döner. "Trackball" denetiminde görünüm fareyi izler: sol düğme döndürür, Shift ile kaydırır, Control ile bakış ekseni çevresinde döndürür; orta düğme kaydırır; sağ düğme ve tekerlek yakınlaştırır.
+
+```fortran
+use vtkInteractorStyleTrackballCamera_m, only: vtkInteractorStyleTrackballCamera
+type(vtkInteractorStyleTrackballCamera) :: style
+
+call style%New()
+call interactor%SetInteractorStyle(style)
+call style%Delete()                         ! the interactor keeps its own reference
+```
+
+[example_camera_style.f90](../examples/example_camera_style.f90) is a complete program. / Tam bir programdır.
+
+- `SetInteractorStyle` can be called before or after `Initialize`, and in an observer that is not passive. Observers and timers of the program stay. / `Initialize` öncesinde, sonrasında ve pasif olmayan gözlemci içinde çağrılabilir. Programın gözlemcileri ve zamanlayıcıları kalır.
+- `SetMotionFactor` sets the sensitivity of turning and zooming. The default is 10. / `SetMotionFactor`, döndürme ve yakınlaştırma duyarlılığını ayarlar. Varsayılan 10'dur.
+- A change of the style ends a running drag, as the release of the button does. **This differs from VTK**, where the old style keeps its drag and its timer. / Stil değişikliği, süren sürüklemeyi düğme bırakılmış gibi bitirir. **Bu, VTK'dan farklıdır:** VTK'da eski stil sürüklemesini ve zamanlayıcısını korur.
+- A style works for one interactor. If a second one gets it, the first one has no camera control until it gets another style. / Bir stil tek interactor için çalışır. İkincisine verilirse ilkinin yeni bir stil alana kadar kamera denetimi olmaz.
+- An observer with priority 0 that was added before the change now runs before the camera. Set the priority if the order matters. / Değişiklikten önce 0 önceliğiyle eklenen gözlemci artık kameradan önce çalışır. Sıra önemliyse önceliği belirtin.
+- The styles of VTK also use keys: `q` and `e` end `Start`, `r` resets the camera, `w` and `s` show edges or surfaces, `3` switches stereo. An observer from `ForVtkAddCharObserver` can consume a key. / VTK stilleri tuş da kullanır: `q` ve `e` `Start` çağrısını bitirir, `r` kamerayı sıfırlar, `w` ve `s` kenarları veya yüzeyleri gösterir, `3` stereo görüntüyü değiştirir. `ForVtkAddCharObserver` ile eklenen gözlemci bir tuşu tüketebilir.
+
+`ForVtkEnableDisplayModeHotkeys(interactor, actor)` works as before: it also selects a trackball style, and keys 1 to 4 change the display of the actor. The last call decides the style. If `SetInteractorStyle` comes later, keys 1 to 4 still work, but `3` also switches stereo. / Önceki gibi çalışır: o da trackball stilini seçer, 1–4 tuşları aktörün görünümünü değiştirir. Stili son çağrı belirler. `SetInteractorStyle` sonra çağrılırsa 1–4 tuşları çalışır, ancak `3` stereo görüntüyü de değiştirir.
 
 ## Tested / Sınanan
 

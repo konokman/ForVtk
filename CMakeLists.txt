@@ -51,6 +51,7 @@ add_library(forvtk SHARED
   src/vtkRenderer_bridge.cpp
   src/vtkRenderWindow_bridge.cpp
   src/vtkRenderWindowInteractor_bridge.cpp
+  src/vtkInteractorStyleTrackballCamera_bridge.cpp
   src/vtkCellPicker_bridge.cpp
   src/vtkPointPicker_bridge.cpp
   src/vtkTextActor_bridge.cpp
@@ -241,6 +242,8 @@ add_library(forvtk_fortran STATIC
   src/vtkAxisActor_m.f90
   src/vtkRenderer_m.f90
   src/vtkRenderWindow_m.f90
+  src/vtkInteractorStyle_m.f90
+  src/vtkInteractorStyleTrackballCamera_m.f90
   src/vtkRenderWindowInteractor_m.f90
   src/vtkCellPicker_m.f90
   src/vtkPointPicker_m.f90
@@ -420,6 +423,12 @@ if(FORVTK_BUILD_TUTORIALS)
   set_target_properties(example_mouse_events PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
   if(BUILD_TESTING)
     add_test(NAME pick_mouse_example COMMAND example_mouse_events --auto)
+  endif()
+  add_executable(example_camera_style examples/example_camera_style.f90)
+  target_link_libraries(example_camera_style PRIVATE ForVtk::fortran)
+  set_target_properties(example_camera_style PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  if(BUILD_TESTING)
+    add_test(NAME pick_camera_style_example COMMAND example_camera_style --auto)
   endif()
   add_executable(example_interactive_hotkeys examples/example_interactive_hotkeys.f90)
   target_link_libraries(example_interactive_hotkeys PRIVATE forvtk_fortran forvtk)
@@ -609,11 +618,21 @@ if(FORVTK_BUILD_XML_REGRESSION)
   target_link_libraries(test_mouse_native PRIVATE ForVtk::bridge VTK::RenderingCore VTK::RenderingUI VTK::InteractionStyle)
   add_test(NAME interactor_mouse_native COMMAND test_mouse_native)
   add_test(NAME pick_mouse_native COMMAND test_mouse_native window)
+  add_executable(test_interactor_style tests/test_interactor_style.f90)
+  target_link_libraries(test_interactor_style PRIVATE ForVtk::fortran pick_pixels)
+  add_test(NAME interactor_style COMMAND test_interactor_style)
+  add_test(NAME pick_style COMMAND test_interactor_style window)
+  add_executable(test_style_native tests/test_style_native.cpp)
+  target_compile_features(test_style_native PRIVATE cxx_std_17)
+  target_link_libraries(test_style_native PRIVATE ForVtk::bridge VTK::RenderingCore VTK::RenderingUI VTK::InteractionStyle)
+  add_test(NAME interactor_style_native COMMAND test_style_native)
+  add_test(NAME pick_style_native COMMAND test_style_native window)
   foreach(dpi_mode IN ITEMS unaware system monitor)
     add_test(NAME pick_dpi_${dpi_mode} COMMAND test_mouse_native dpi ${dpi_mode})
   endforeach()
   set_property(TEST interactor_observer pick_timer interactor_native pick_timer_native
-    interactor_mouse pick_mouse interactor_mouse_native pick_mouse_native pick_dpi_unaware pick_dpi_system pick_dpi_monitor PROPERTY ENVIRONMENT_MODIFICATION
+    interactor_mouse pick_mouse interactor_mouse_native pick_mouse_native
+    interactor_style pick_style interactor_style_native pick_style_native pick_dpi_unaware pick_dpi_system pick_dpi_monitor PROPERTY ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:pick_pixels>"
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 

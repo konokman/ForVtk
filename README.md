@@ -35,7 +35,7 @@ The nightly API reference may differ from the validated VTK 9.6 release.
 - Pathlines, streaklines and particles in unsteady flow, from time steps in memory: fixed, moving and new meshes, also while the solver runs. [Particle tracking](docs/STREAMLINES.md#pathlines-from-time-steps-in-memory--bellekteki-zaman-adımlarından-yörünge-çizgileri).
 - Vector field analysis: critical points and separating lines, vortex core lines, parallel vectors and evenly spaced streamlines; tubes around lines. See [flow paths](docs/STREAMLINES.md#vector-field-analysis--vektör-alanı-analizi).
 - Timers for animation, key names and observers that are Fortran objects. [Timers and keys](docs/TIMERS.md).
-- Window size, and mouse events to watch or consume. [Window size and mouse](docs/MOUSE.md).
+- Window size, and mouse events to watch or consume, and the trackball camera control. [Window size and mouse](docs/MOUSE.md).
 - Scene control: remove actors, show or hide actors, and set the position, size and text of the scalar bar.
 - Release candidate verification: [validation](docs/VALIDATION.md).
 
