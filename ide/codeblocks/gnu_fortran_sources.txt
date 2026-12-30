@@ -125,6 +125,9 @@ ForVtkLifecycleDiagnostics_m.f90
 ForVtkScalarHotkeys_m.f90
 vtkWindowToImageFilter_m.f90
 vtkPNGWriter_m.f90
+vtkArrowSource_m.f90
+vtkSphereSource_m.f90
+vtkGlyph3D_m.f90
 vtkCutter_m.f90
 vtkStreamTracer_m.f90
 vtkStreamSurface_m.f90

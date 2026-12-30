@@ -36,6 +36,7 @@ Nightly API referansı, doğrulanan VTK 9.6 sürümünden farklılık gösterebi
 - Vektör alanı analizi: kritik noktalar ve ayırıcı çizgiler, girdap çekirdeği çizgileri, paralel vektörler ve eşit aralıklı akım çizgileri; çizgilerin çevresinde tüpler. Bkz. [akım çizgileri](STREAMLINES.md#vector-field-analysis--vektör-alanı-analizi).
 - Animasyon için zamanlayıcılar, tuş adları ve Fortran nesnesi olan gözlemciler. [Zamanlayıcılar ve tuşlar](TIMERS.md).
 - Pencere boyutu ile izlenebilen veya tüketilebilen fare olayları ve trackball kamera denetimi. [Pencere boyutu ve fare](MOUSE.md).
+- Noktalarda oklar ve küreler; yön, boyut ve renk vektör ve skalerlerden. [Oklar ve küreler](GLYPHS.md).
 - Pencere görüntüsünün RGB veya RGBA PNG dosyası olarak, ekranda pencere açmadan da kaydedilmesi. [Görüntüler](IMAGES.md).
 - Sahne yönetimi: aktör kaldırma, gösterme ve gizleme; renk çubuğunun konum, boyut ve metin ayarları.
 - Bu sürümün yayın adayı doğrulaması: [doğrulama](VALIDATION.md).

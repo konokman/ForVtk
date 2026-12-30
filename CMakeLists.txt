@@ -5,7 +5,7 @@ set(FORVTK_RELEASE_VERSION "0.1.12-beta")
 find_package(VTK 9.0 REQUIRED COMPONENTS
   CommonCore CommonDataModel CommonExecutionModel IOXML IOParallelXML
   IOLegacy IOGeometry RenderingCore RenderingFreeType RenderingOpenGL2 RenderingUI
-  InteractionStyle FiltersCore FiltersFlowPaths FiltersVerdict FiltersGeometry FiltersParallel FiltersGeneral IOExodus IOImage IOPLY IOExport IOEnSight RenderingAnnotation)
+  InteractionStyle FiltersCore FiltersFlowPaths FiltersVerdict FiltersGeometry FiltersParallel FiltersGeneral FiltersSources IOExodus IOImage IOPLY IOExport IOEnSight RenderingAnnotation)
 add_library(forvtk SHARED
   src/ForVtk_exodus_link_anchor.cpp
   src/vtkPoints_bridge.cpp
@@ -54,6 +54,9 @@ add_library(forvtk SHARED
   src/vtkInteractorStyleTrackballCamera_bridge.cpp
   src/vtkWindowToImageFilter_bridge.cpp
   src/vtkPNGWriter_bridge.cpp
+  src/vtkArrowSource_bridge.cpp
+  src/vtkSphereSource_bridge.cpp
+  src/vtkGlyph3D_bridge.cpp
   src/vtkCellPicker_bridge.cpp
   src/vtkPointPicker_bridge.cpp
   src/vtkTextActor_bridge.cpp
@@ -248,6 +251,9 @@ add_library(forvtk_fortran STATIC
   src/vtkInteractorStyleTrackballCamera_m.f90
   src/vtkWindowToImageFilter_m.f90
   src/vtkPNGWriter_m.f90
+  src/vtkArrowSource_m.f90
+  src/vtkSphereSource_m.f90
+  src/vtkGlyph3D_m.f90
   src/vtkRenderWindowInteractor_m.f90
   src/vtkCellPicker_m.f90
   src/vtkPointPicker_m.f90
@@ -433,6 +439,18 @@ if(FORVTK_BUILD_TUTORIALS)
   set_target_properties(example_camera_style PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
   if(BUILD_TESTING)
     add_test(NAME pick_camera_style_example COMMAND example_camera_style --auto)
+  endif()
+  add_executable(example_vector_arrows examples/example_vector_arrows.f90)
+  target_link_libraries(example_vector_arrows PRIVATE ForVtk::fortran)
+  set_target_properties(example_vector_arrows PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  if(BUILD_TESTING)
+    add_test(NAME pick_vector_arrows_example COMMAND example_vector_arrows WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+  endif()
+  add_executable(example_sphere_glyphs examples/example_sphere_glyphs.f90)
+  target_link_libraries(example_sphere_glyphs PRIVATE ForVtk::fortran)
+  set_target_properties(example_sphere_glyphs PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  if(BUILD_TESTING)
+    add_test(NAME pick_sphere_glyphs_example COMMAND example_sphere_glyphs WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
   endif()
   add_executable(example_save_png examples/example_save_png.f90)
   target_link_libraries(example_save_png PRIVATE ForVtk::fortran)
@@ -637,6 +655,15 @@ if(FORVTK_BUILD_XML_REGRESSION)
   target_link_libraries(test_style_native PRIVATE ForVtk::bridge VTK::RenderingCore VTK::RenderingUI VTK::InteractionStyle)
   add_test(NAME interactor_style_native COMMAND test_style_native)
   add_test(NAME pick_style_native COMMAND test_style_native window)
+  add_executable(test_glyph tests/test_glyph.f90)
+  target_link_libraries(test_glyph PRIVATE ForVtk::fortran)
+  add_test(NAME glyph COMMAND test_glyph)
+  add_executable(test_glyph_native tests/test_glyph_native.cpp)
+  target_compile_features(test_glyph_native PRIVATE cxx_std_17)
+  target_link_libraries(test_glyph_native PRIVATE ForVtk::bridge VTK::FiltersCore VTK::FiltersSources)
+  add_test(NAME glyph_native COMMAND test_glyph_native)
+  set_property(TEST glyph glyph_native PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
   add_executable(test_window_image tests/test_window_image.f90)
   target_link_libraries(test_window_image PRIVATE ForVtk::fortran)
   add_test(NAME window_image COMMAND test_window_image)

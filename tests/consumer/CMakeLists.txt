@@ -215,6 +215,12 @@ foreach(mode IN ITEMS planar solid contract)
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 endforeach()
 
+add_executable(test_glyph "${CORE}/tests/test_glyph.f90")
+target_link_libraries(test_glyph PRIVATE ForVtk::fortran)
+add_test(NAME glyph COMMAND test_glyph)
+set_property(TEST glyph PROPERTY ENVIRONMENT_MODIFICATION
+  "PATH=path_list_prepend:${VTK_BIN}"
+  "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 add_executable(test_tube_filter "${CORE}/tests/test_tube_filter.f90")
 target_link_libraries(test_tube_filter PRIVATE ForVtk::fortran)
 foreach(mode IN ITEMS geometry contract)

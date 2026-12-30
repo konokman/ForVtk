@@ -57,6 +57,9 @@
     <ClCompile Include="..\..\..\src\vtkInteractorStyleTrackballCamera_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkWindowToImageFilter_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkPNGWriter_bridge.cpp" />
+    <ClCompile Include="..\..\..\src\vtkArrowSource_bridge.cpp" />
+    <ClCompile Include="..\..\..\src\vtkSphereSource_bridge.cpp" />
+    <ClCompile Include="..\..\..\src\vtkGlyph3D_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkScalarBarActor_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkLookupTable_bridge.cpp" />
     <ClCompile Include="..\..\..\src\vtkDataSet_bridge.cpp" />

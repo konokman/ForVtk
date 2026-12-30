@@ -124,6 +124,9 @@
     <Unit filename="../../../src/vtkInteractorStyleTrackballCamera_m.f90" />
     <Unit filename="../../../src/vtkWindowToImageFilter_m.f90" />
     <Unit filename="../../../src/vtkPNGWriter_m.f90" />
+    <Unit filename="../../../src/vtkArrowSource_m.f90" />
+    <Unit filename="../../../src/vtkSphereSource_m.f90" />
+    <Unit filename="../../../src/vtkGlyph3D_m.f90" />
     <Unit filename="../../../src/vtkRenderWindowInteractor_m.f90" />
     <Unit filename="../../../src/ForVtkDisplayHotkeys_m.f90" />
     <Unit filename="../../../src/ForVtkLifecycleDiagnostics_m.f90" />
