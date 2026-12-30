@@ -5,7 +5,7 @@ set(FORVTK_RELEASE_VERSION "0.1.12-beta")
 find_package(VTK 9.0 REQUIRED COMPONENTS
   CommonCore CommonDataModel CommonExecutionModel IOXML IOParallelXML
   IOLegacy IOGeometry RenderingCore RenderingFreeType RenderingOpenGL2 RenderingUI
-  InteractionStyle FiltersCore FiltersFlowPaths FiltersVerdict FiltersGeometry FiltersParallel FiltersGeneral IOExodus IOPLY IOExport IOEnSight RenderingAnnotation)
+  InteractionStyle FiltersCore FiltersFlowPaths FiltersVerdict FiltersGeometry FiltersParallel FiltersGeneral IOExodus IOImage IOPLY IOExport IOEnSight RenderingAnnotation)
 add_library(forvtk SHARED
   src/ForVtk_exodus_link_anchor.cpp
   src/vtkPoints_bridge.cpp
@@ -52,6 +52,8 @@ add_library(forvtk SHARED
   src/vtkRenderWindow_bridge.cpp
   src/vtkRenderWindowInteractor_bridge.cpp
   src/vtkInteractorStyleTrackballCamera_bridge.cpp
+  src/vtkWindowToImageFilter_bridge.cpp
+  src/vtkPNGWriter_bridge.cpp
   src/vtkCellPicker_bridge.cpp
   src/vtkPointPicker_bridge.cpp
   src/vtkTextActor_bridge.cpp
@@ -244,6 +246,8 @@ add_library(forvtk_fortran STATIC
   src/vtkRenderWindow_m.f90
   src/vtkInteractorStyle_m.f90
   src/vtkInteractorStyleTrackballCamera_m.f90
+  src/vtkWindowToImageFilter_m.f90
+  src/vtkPNGWriter_m.f90
   src/vtkRenderWindowInteractor_m.f90
   src/vtkCellPicker_m.f90
   src/vtkPointPicker_m.f90
@@ -429,6 +433,12 @@ if(FORVTK_BUILD_TUTORIALS)
   set_target_properties(example_camera_style PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
   if(BUILD_TESTING)
     add_test(NAME pick_camera_style_example COMMAND example_camera_style --auto)
+  endif()
+  add_executable(example_save_png examples/example_save_png.f90)
+  target_link_libraries(example_save_png PRIVATE ForVtk::fortran)
+  set_target_properties(example_save_png PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  if(BUILD_TESTING)
+    add_test(NAME pick_save_png_example COMMAND example_save_png WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
   endif()
   add_executable(example_interactive_hotkeys examples/example_interactive_hotkeys.f90)
   target_link_libraries(example_interactive_hotkeys PRIVATE forvtk_fortran forvtk)
@@ -627,12 +637,25 @@ if(FORVTK_BUILD_XML_REGRESSION)
   target_link_libraries(test_style_native PRIVATE ForVtk::bridge VTK::RenderingCore VTK::RenderingUI VTK::InteractionStyle)
   add_test(NAME interactor_style_native COMMAND test_style_native)
   add_test(NAME pick_style_native COMMAND test_style_native window)
+  add_executable(test_window_image tests/test_window_image.f90)
+  target_link_libraries(test_window_image PRIVATE ForVtk::fortran)
+  add_test(NAME window_image COMMAND test_window_image)
+  add_test(NAME pick_window_image COMMAND test_window_image window)
+  add_executable(test_window_image_native tests/test_window_image_native.cpp)
+  target_compile_features(test_window_image_native PRIVATE cxx_std_17)
+  target_link_libraries(test_window_image_native PRIVATE
+    ForVtk::bridge VTK::RenderingCore VTK::RenderingFreeType VTK::RenderingOpenGL2 VTK::RenderingUI VTK::IOImage)
+  vtk_module_autoinit(TARGETS test_window_image_native
+    MODULES VTK::RenderingCore VTK::RenderingFreeType VTK::RenderingOpenGL2 VTK::RenderingUI)
+  add_test(NAME window_image_native COMMAND test_window_image_native)
+  add_test(NAME pick_window_image_native COMMAND test_window_image_native window)
   foreach(dpi_mode IN ITEMS unaware system monitor)
     add_test(NAME pick_dpi_${dpi_mode} COMMAND test_mouse_native dpi ${dpi_mode})
   endforeach()
   set_property(TEST interactor_observer pick_timer interactor_native pick_timer_native
     interactor_mouse pick_mouse interactor_mouse_native pick_mouse_native
-    interactor_style pick_style interactor_style_native pick_style_native pick_dpi_unaware pick_dpi_system pick_dpi_monitor PROPERTY ENVIRONMENT_MODIFICATION
+    interactor_style pick_style interactor_style_native pick_style_native
+    window_image pick_window_image window_image_native pick_window_image_native pick_dpi_unaware pick_dpi_system pick_dpi_monitor PROPERTY ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:pick_pixels>"
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 

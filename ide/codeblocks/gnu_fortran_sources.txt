@@ -123,6 +123,8 @@ vtkRenderWindowInteractor_m.f90
 ForVtkDisplayHotkeys_m.f90
 ForVtkLifecycleDiagnostics_m.f90
 ForVtkScalarHotkeys_m.f90
+vtkWindowToImageFilter_m.f90
+vtkPNGWriter_m.f90
 vtkCutter_m.f90
 vtkStreamTracer_m.f90
 vtkStreamSurface_m.f90
