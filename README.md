@@ -37,6 +37,7 @@ The nightly API reference may differ from the validated VTK 9.6 release.
 - Timers for animation, key names and observers that are Fortran objects. [Timers and keys](docs/TIMERS.md).
 - Window size, and mouse events to watch or consume, and the trackball camera control. [Window size and mouse](docs/MOUSE.md).
 - Arrows and spheres at points, with direction, size and color from vectors and scalars. [Arrows and spheres](docs/GLYPHS.md).
+- Finite element results: von Mises stress at points and cells, strain at points, deformed shapes, and curved sides of quadratic and higher order cells. [Finite elements](docs/FINITE_ELEMENTS.md).
 - Pictures of a window as PNG files, RGB or RGBA, also without a window on the screen. [Pictures](docs/IMAGES.md).
 - Scene control: remove actors, show or hide actors, and set the position, size and text of the scalar bar.
 - Release candidate verification: [validation](docs/VALIDATION.md).

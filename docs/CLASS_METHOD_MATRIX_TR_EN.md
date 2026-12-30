@@ -31,9 +31,9 @@ Mevcut type-bound bildirim envanterinden çıkarılan kullanıcıya yönelik isi
 | `vtkCoordinate` | `vtkCoordinate_m.f90` | `New`, `SetCoordinateSystemToNormalizedViewport`, `GetCoordinateSystem`, `SetValue`, `GetValue` |
 | `vtkTextActor` | `vtkTextActor_m.f90` | `New`, `SetInput`, `SetDisplayPosition`, `GetTextProperty`, `GetPositionCoordinate`, `SetTextScaleModeToNone`, `ForVtkAddToRenderer` |
 | `vtkUnsignedCharArray` | `vtkUnsignedCharArray_m.f90` | `New`, `SetName`, `SetNumberOfTuples`, `SetValue`, `GetValue` |
-| `vtkDataSetSurfaceFilter` | `vtkDataSetSurfaceFilter_m.f90` | `New`, `SetInputData`, `Update`, `GetOutput` |
+| `vtkDataSetSurfaceFilter` | `vtkDataSetSurfaceFilter_m.f90` | `New`, `SetInputData`, `SetNonlinearSubdivisionLevel`, `GetNonlinearSubdivisionLevel`, `Update`, `GetOutput` |
 | `vtkTriangleFilter` | `vtkTriangleFilter_m.f90` | `New`, `SetInputData`, `Update`, `GetOutput` |
-| `vtkWarpVector` | `vtkWarpVector_m.f90` | `New`, `SetInputData`, `SetInputArrayToProcess`, `SetScaleFactor`, `Update`, `GetOutput` |
+| `vtkWarpVector` | `vtkWarpVector_m.f90` | `New`, `SetInputData`, `SetInputArrayToProcess`, `SetScaleFactor`, `GetScaleFactor`, `Update`, `GetOutput` |
 | `vtkIntegrateAttributes` | `vtkIntegrateAttributes_m.f90` | `New`, `SetInputData`, `Update`, `GetOutput` |
 | `vtkGradientFilter` | `vtkGradientFilter_m.f90` | `New`, `SetInputData`, `SetInputScalars`, `SetResultArrayName`, `GetResultArrayName`, `SetDivergenceArrayName`, `GetDivergenceArrayName`, `SetVorticityArrayName`, `GetVorticityArrayName`, `SetQCriterionArrayName`, `GetQCriterionArrayName`, `SetComputeGradient`, `GetComputeGradient`, `SetComputeDivergence`, `SetComputeVorticity`, `SetComputeQCriterion`, `Update`, `GetOutput` |
 | `vtkArrayCalculator` | `vtkArrayCalculator_m.f90` | `New`, `SetInputData`, `SetAttributeTypeToCellData`, `SetAttributeTypeToPointData`, `AddVectorArrayName`, `AddScalarVariable`, `SetFunction`, `SetResultArrayName`, `Update`, `GetOutput` |

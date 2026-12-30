@@ -40,6 +40,7 @@ Run from the source root. / Kaynak kökünden çalıştırın.
 | `example_multicomponent_dataarray` | [source](../examples/example_multicomponent_dataarray.f90) |
 | `example_vector_arrows` | [source](../examples/example_vector_arrows.f90) |
 | `example_sphere_glyphs` | [source](../examples/example_sphere_glyphs.f90) |
+| `example_beam_bending` | [source](../examples/example_beam_bending.f90) |
 | `example_save_png` | [source](../examples/example_save_png.f90) |
 | `example_offscreen_render` | [source](../examples/example_offscreen_render.f90) |
 | `example_point_cell_coloring` | [source](../examples/example_point_cell_coloring.f90) |

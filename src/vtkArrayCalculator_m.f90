@@ -3,6 +3,7 @@ module vtkArrayCalculator_m
     use vtk_precision_m, only: ip
     use vtkObjectHandle_m, only: vtkObjectHandle
     use vtkPolyData_m, only: vtkPolyData
+    use vtkUnstructuredGrid_m, only: vtkUnstructuredGrid
     implicit none
     private
     public :: vtkArrayCalculator
@@ -10,10 +11,17 @@ module vtkArrayCalculator_m
     ! AddScalarVariable(variable, array [, component]) gives one component of an
     ! array a name for SetFunction, for example a stress component. The first
     ! component is 0, which is also the default. A negative one is ignored.
+    !
+    ! The input is a vtkPolyData or a vtkUnstructuredGrid, and the output has the same
+    ! type. GetOutput for the other type gives an empty object. The optional argument
+    ! of Update is false if there is no new result array, for example because an array
+    ! or a component does not exist or the function is wrong.
     type, extends(vtkObjectHandle) :: vtkArrayCalculator
     contains
         procedure :: New => filter_new
-        procedure :: SetInputData => filter_set_input
+        procedure, private :: filter_set_input
+        procedure, private :: filter_set_input_grid
+        generic :: SetInputData => filter_set_input, filter_set_input_grid
         procedure :: SetAttributeTypeToCellData => cell_data
         procedure :: SetAttributeTypeToPointData => point_data
         procedure :: AddVectorArrayName => vector_array
@@ -21,7 +29,9 @@ module vtkArrayCalculator_m
         procedure :: SetFunction => expression
         procedure :: SetResultArrayName => result_name
         procedure :: Update => filter_update
-        procedure :: GetOutput => filter_get_output
+        procedure, private :: filter_get_output
+        procedure, private :: filter_get_output_grid
+        generic :: GetOutput => filter_get_output, filter_get_output_grid
     end type
 
     interface
@@ -33,10 +43,16 @@ module vtkArrayCalculator_m
             import :: c_ptr
             type(c_ptr), value :: p, data
         end subroutine
-        subroutine update_c(p) bind(c, name="vtkArrayCalculator_Update")
+        function update_c(p) bind(c, name="vtkArrayCalculator_Update") result(ok)
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int) :: ok
+        end function
+        function output_grid_c(p) bind(c, name="vtkArrayCalculator_GetOutput_UnstructuredGrid") result(data)
             import :: c_ptr
             type(c_ptr), value :: p
-        end subroutine
+            type(c_ptr) :: data
+        end function
         function output_c(p) bind(c, name="vtkArrayCalculator_GetOutput") result(data)
             import :: c_ptr
             type(c_ptr), value :: p
@@ -86,9 +102,21 @@ contains
         call input_c(this%GetInternalHandle(), data%GetInternalHandle())
     end subroutine
 
-    subroutine filter_update(this)
+    subroutine filter_set_input_grid(this, data)
         class(vtkArrayCalculator), intent(inout) :: this
-        if (c_associated(this%GetInternalHandle())) call update_c(this%GetInternalHandle())
+        type(vtkUnstructuredGrid), intent(in) :: data
+        if (.not. c_associated(this%GetInternalHandle())) return
+        if (.not. c_associated(data%GetInternalHandle())) return
+        call input_c(this%GetInternalHandle(), data%GetInternalHandle())
+    end subroutine
+
+    subroutine filter_update(this, ok)
+        class(vtkArrayCalculator), intent(inout) :: this
+        logical, optional, intent(out) :: ok
+        logical :: success
+        success = .false.
+        if (c_associated(this%GetInternalHandle())) success = update_c(this%GetInternalHandle()) /= 0_c_int
+        if (present(ok)) ok = success
     end subroutine
 
     subroutine filter_get_output(this, data)
@@ -97,6 +125,14 @@ contains
         call data%Delete()
         if (.not. c_associated(this%GetInternalHandle())) return
         call data%AdoptInternalHandle(output_c(this%GetInternalHandle()))
+    end subroutine
+
+    subroutine filter_get_output_grid(this, data)
+        class(vtkArrayCalculator), intent(in) :: this
+        type(vtkUnstructuredGrid), intent(inout) :: data
+        call data%Delete()
+        if (.not. c_associated(this%GetInternalHandle())) return
+        call data%AdoptInternalHandle(output_grid_c(this%GetInternalHandle()))
     end subroutine
     subroutine cell_data(this)
         class(vtkArrayCalculator), intent(inout) :: this

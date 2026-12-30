@@ -108,7 +108,7 @@ Aşağıdaki durumlarda `Update(ok)` yanlış döndürür, çıktı boş kalır 
 - a point array with fewer values than points / nokta sayısından az değeri olan nokta dizisi
 - a shape without points, for example a source before its `Update` / noktası olmayan şekil, örneğin `Update` çağrılmamış kaynak
 - `ScaleFactor` or `Range` that is not finite / sonlu olmayan `ScaleFactor` veya `Range`
-- an output that does not fit in memory / belleğe sığmayan çıktı
+- an output that does not fit in memory. The estimate is on the safe side, so an output close to the limit can also be refused / belleğe sığmayan çıktı. Tahmin güvenli yandadır; bu nedenle sınıra yakın bir çıktı da reddedilebilir
 
 An input without points gives an empty output and true. / Noktası olmayan girdi boş çıktı ve doğru verir.
 
