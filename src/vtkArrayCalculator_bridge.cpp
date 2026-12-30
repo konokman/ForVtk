@@ -38,6 +38,11 @@ FV_API void vtkArrayCalculator_SetAttributeTypeToPointData(void* filter) {
 FV_API void vtkArrayCalculator_AddVectorArrayName(void* filter, const char* value) {
     if (filter && value) static_cast<vtkArrayCalculator*>(filter)->AddVectorArrayName(value);
 }
+// VTK does not check for a negative component and would read outside the array.
+FV_API void vtkArrayCalculator_AddScalarVariable(void* filter, const char* variable, const char* array, int component) {
+    if (filter && variable && array && component >= 0)
+        static_cast<vtkArrayCalculator*>(filter)->AddScalarVariable(variable, array, component);
+}
 FV_API void vtkArrayCalculator_SetFunction(void* filter, const char* value) {
     if (filter && value) static_cast<vtkArrayCalculator*>(filter)->SetFunction(value);
 }

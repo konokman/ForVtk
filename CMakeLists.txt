@@ -703,6 +703,11 @@ if(FORVTK_BUILD_XML_REGRESSION)
     set_property(TEST tube_${mode} PROPERTY ENVIRONMENT_MODIFICATION
       "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
   endforeach()
+  add_executable(test_calculator_scalar "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_calculator_scalar.f90")
+  target_link_libraries(test_calculator_scalar PRIVATE ForVtk::fortran)
+  add_test(NAME calculator_scalar COMMAND test_calculator_scalar)
+  set_property(TEST calculator_scalar PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
   add_executable(test_gradient_names "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_gradient_names.f90")
   target_link_libraries(test_gradient_names PRIVATE ForVtk::fortran)
   foreach(mode IN ITEMS fields contract)

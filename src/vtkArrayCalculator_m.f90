@@ -1,11 +1,15 @@
 module vtkArrayCalculator_m
-    use iso_c_binding, only: c_ptr, c_associated, c_char, c_null_char
+    use iso_c_binding, only: c_ptr, c_associated, c_char, c_null_char, c_int
+    use vtk_precision_m, only: ip
     use vtkObjectHandle_m, only: vtkObjectHandle
     use vtkPolyData_m, only: vtkPolyData
     implicit none
     private
     public :: vtkArrayCalculator
 
+    ! AddScalarVariable(variable, array [, component]) gives one component of an
+    ! array a name for SetFunction, for example a stress component. The first
+    ! component is 0, which is also the default. A negative one is ignored.
     type, extends(vtkObjectHandle) :: vtkArrayCalculator
     contains
         procedure :: New => filter_new
@@ -13,6 +17,7 @@ module vtkArrayCalculator_m
         procedure :: SetAttributeTypeToCellData => cell_data
         procedure :: SetAttributeTypeToPointData => point_data
         procedure :: AddVectorArrayName => vector_array
+        procedure :: AddScalarVariable => scalar_variable
         procedure :: SetFunction => expression
         procedure :: SetResultArrayName => result_name
         procedure :: Update => filter_update
@@ -49,6 +54,12 @@ module vtkArrayCalculator_m
             import :: c_ptr, c_char
             type(c_ptr), value :: p
             character(kind=c_char), intent(in) :: value(*)
+        end subroutine
+        subroutine scalar_variable_c(p, variable, array, component) bind(c, name="vtkArrayCalculator_AddScalarVariable")
+            import :: c_ptr, c_char, c_int
+            type(c_ptr), value :: p
+            character(kind=c_char), intent(in) :: variable(*), array(*)
+            integer(c_int), value :: component
         end subroutine
         subroutine expression_c(p, value) bind(c, name="vtkArrayCalculator_SetFunction")
             import :: c_ptr, c_char
@@ -104,6 +115,17 @@ contains
         character(*), intent(in) :: value
         if (.not. c_associated(this%GetInternalHandle())) return
         call vector_array_c(this%GetInternalHandle(), trim(value)//c_null_char)
+    end subroutine
+
+    subroutine scalar_variable(this, variable, array, component)
+        class(vtkArrayCalculator), intent(inout) :: this
+        character(*), intent(in) :: variable, array
+        integer(ip), optional, intent(in) :: component
+        integer(c_int) :: selected
+        if (.not. c_associated(this%GetInternalHandle())) return
+        selected = 0_c_int
+        if (present(component)) selected = int(component, c_int)
+        call scalar_variable_c(this%GetInternalHandle(), trim(variable)//c_null_char, trim(array)//c_null_char, selected)
     end subroutine
 
     subroutine expression(this, value)

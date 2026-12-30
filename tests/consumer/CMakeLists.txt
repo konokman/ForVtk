@@ -223,6 +223,12 @@ foreach(mode IN ITEMS geometry contract)
     "PATH=path_list_prepend:${VTK_BIN}"
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 endforeach()
+add_executable(test_calculator_scalar "${CORE}/tests/test_calculator_scalar.f90")
+target_link_libraries(test_calculator_scalar PRIVATE ForVtk::fortran)
+add_test(NAME calculator_scalar COMMAND test_calculator_scalar)
+set_property(TEST calculator_scalar PROPERTY ENVIRONMENT_MODIFICATION
+  "PATH=path_list_prepend:${VTK_BIN}"
+  "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 add_executable(test_gradient_names "${CORE}/tests/test_gradient_names.f90")
 target_link_libraries(test_gradient_names PRIVATE ForVtk::fortran)
 foreach(mode IN ITEMS fields contract)
