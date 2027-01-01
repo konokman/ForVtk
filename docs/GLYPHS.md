@@ -78,9 +78,9 @@ Without this call VTK uses the active arrays of the point data. / Bu çağrı ya
 
 ## Vectors of cells / Hücre vektörleri
 
-`vtkGlyph3D` works with point arrays. For a cell array `Update` returns false; VTK would read it with point numbers. Convert the array first. The conversion averages the cells around each point:
+`vtkGlyph3D` works with point arrays. For a cell array `Update` returns false; VTK would read it with point numbers. For one arrow at the center of each cell, with the exact value of the cell, use [vtkCellCenters](STRUCTURED_GRIDS.md#vectors-at-cell-centers--hücre-merkezlerinde-vektörler). For arrows at the points convert the array. The conversion averages the cells around each point:
 
-`vtkGlyph3D` nokta dizileriyle çalışır. Hücre dizisi verilirse `Update` yanlış döndürür; VTK bu diziyi nokta numaralarıyla okurdu. Önce diziyi dönüştürün. Dönüşüm, her noktanın çevresindeki hücrelerin ortalamasını alır:
+`vtkGlyph3D` nokta dizileriyle çalışır. Hücre dizisi verilirse `Update` yanlış döndürür; VTK bu diziyi nokta numaralarıyla okurdu. Her hücrenin merkezinde, hücrenin kendi değeriyle bir ok için [vtkCellCenters](STRUCTURED_GRIDS.md#vectors-at-cell-centers--hücre-merkezlerinde-vektörler) kullanın. Oklar noktalarda olacaksa diziyi dönüştürün. Dönüşüm, her noktanın çevresindeki hücrelerin ortalamasını alır:
 
 ```fortran
 use vtkCellDataToPointData_m, only: vtkCellDataToPointData

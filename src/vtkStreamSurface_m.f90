@@ -36,7 +36,7 @@ module vtkStreamSurface_m
         procedure :: SetUseIterativeSeeding => surface_setuseiterativeseeding
         procedure :: GetUseIterativeSeeding => surface_getuseiterativeseeding
         ! Does nothing until seeds are connected, and then keeps the previous
-        ! output. The check belongs to this binding: calling Update through the
+        ! output; the optional argument is false. The check belongs to this binding: calling Update through the
         ! parent component (surface%vtkStreamTracer%Update) bypasses it.
         procedure :: Update => surface_update
     end type
@@ -46,10 +46,11 @@ module vtkStreamSurface_m
             import :: c_ptr
             type(c_ptr) :: p
         end function
-        subroutine update_c(p) bind(c, name="vtkStreamSurface_Update")
-            import :: c_ptr
+        function update_c(p) bind(c, name="vtkStreamSurface_Update") result(ok)
+            import :: c_ptr, c_int
             type(c_ptr), value :: p
-        end subroutine
+            integer(c_int) :: ok
+        end function
         subroutine setuseiterativeseeding_c(p, enabled) bind(c, name="vtkStreamSurface_SetUseIterativeSeeding")
             import :: c_ptr, c_int
             type(c_ptr), value :: p
@@ -67,9 +68,13 @@ contains
         call this%AdoptInternalHandle(new_c())
     end subroutine
 
-    subroutine surface_update(this)
+    subroutine surface_update(this, ok)
         class(vtkStreamSurface), intent(inout) :: this
-        if (c_associated(this%GetInternalHandle())) call update_c(this%GetInternalHandle())
+        logical, optional, intent(out) :: ok
+        logical :: success
+        success = .false.
+        if (c_associated(this%GetInternalHandle())) success = update_c(this%GetInternalHandle()) /= 0_c_int
+        if (present(ok)) ok = success
     end subroutine
 
     subroutine surface_setuseiterativeseeding(this, enabled)

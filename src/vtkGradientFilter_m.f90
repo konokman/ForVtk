@@ -1,6 +1,9 @@
 module vtkGradientFilter_m
     use iso_c_binding, only: c_ptr, c_associated, c_int, c_char, c_null_char
     use vtkObjectHandle_m, only: vtkObjectHandle
+    use vtkImageData_m, only: vtkImageData
+    use vtkRectilinearGrid_m, only: vtkRectilinearGrid
+    use vtkStructuredGrid_m, only: vtkStructuredGrid
     use vtkUnstructuredGrid_m, only: vtkUnstructuredGrid
     use vtk_precision_m, only: ip
     implicit none
@@ -16,10 +19,23 @@ module vtkGradientFilter_m
     ! - SetComputeGradient(.false.) leaves out only the gradient array. The other
     !   results do not need it. The default is on for the gradient and off for the
     !   others, which need an array with three components.
+    ! - The input is a vtkUnstructuredGrid, vtkImageData, vtkRectilinearGrid or
+    !   vtkStructuredGrid, and the output has the same type. GetOutput for another
+    !   type gives an empty object.
+    ! - The last three use differences between neighbours: exact for a linear field,
+    !   less exact on the outer sides than inside.
+    ! - A vtkStructuredGrid with one layer, for example dimensions (n,m,1): VTK assumes
+    !   that nothing changes along z. In a plane that contains z the gradient is 0.
+    ! - The optional argument of Update is false, and the output empty, if there is no
+    !   such array or if the array or the points do not fit the grid.
     type, extends(vtkObjectHandle) :: vtkGradientFilter
     contains
         procedure :: New => filter_new
-        procedure :: SetInputData => filter_set_input
+        procedure, private :: filter_set_input
+        procedure, private :: set_input_image
+        procedure, private :: set_input_rectilinear
+        procedure, private :: set_input_structured
+        generic :: SetInputData => filter_set_input, set_input_image, set_input_rectilinear, set_input_structured
         procedure :: SetInputScalars => set_input_scalars
         procedure :: SetResultArrayName => set_result_name
         procedure :: SetDivergenceArrayName => set_divergence_name
@@ -35,7 +51,11 @@ module vtkGradientFilter_m
         procedure :: SetComputeVorticity => set_compute_vorticity
         procedure :: SetComputeQCriterion => set_compute_q_criterion
         procedure :: Update => filter_update
-        procedure :: GetOutput => filter_get_output
+        procedure, private :: filter_get_output
+        procedure, private :: get_output_image
+        procedure, private :: get_output_rectilinear
+        procedure, private :: get_output_structured
+        generic :: GetOutput => filter_get_output, get_output_image, get_output_rectilinear, get_output_structured
     end type
 
     interface
@@ -47,11 +67,27 @@ module vtkGradientFilter_m
             import :: c_ptr
             type(c_ptr), value :: p, data
         end subroutine
-        subroutine update_c(p) bind(c, name="vtkGradientFilter_Update")
+        function update_c(p) bind(c, name="vtkGradientFilter_Update") result(ok)
+            import :: c_ptr, c_int
+            type(c_ptr), value :: p
+            integer(c_int) :: ok
+        end function
+        function output_c(p) bind(c, name="vtkGradientFilter_GetOutput") result(data)
             import :: c_ptr
             type(c_ptr), value :: p
-        end subroutine
-        function output_c(p) bind(c, name="vtkGradientFilter_GetOutput") result(data)
+            type(c_ptr) :: data
+        end function
+        function output_image_c(p) bind(c, name="vtkGradientFilter_GetOutput_ImageData") result(data)
+            import :: c_ptr
+            type(c_ptr), value :: p
+            type(c_ptr) :: data
+        end function
+        function output_rectilinear_c(p) bind(c, name="vtkGradientFilter_GetOutput_RectilinearGrid") result(data)
+            import :: c_ptr
+            type(c_ptr), value :: p
+            type(c_ptr) :: data
+        end function
+        function output_structured_c(p) bind(c, name="vtkGradientFilter_GetOutput_StructuredGrid") result(data)
             import :: c_ptr
             type(c_ptr), value :: p
             type(c_ptr) :: data
@@ -167,9 +203,34 @@ contains
         call input_c(this%GetInternalHandle(), data%GetInternalHandle())
     end subroutine
 
-    subroutine filter_update(this)
+    subroutine set_input_image(this, data)
         class(vtkGradientFilter), intent(inout) :: this
-        if (c_associated(this%GetInternalHandle())) call update_c(this%GetInternalHandle())
+        type(vtkImageData), intent(in) :: data
+        if (c_associated(this%GetInternalHandle()) .and. c_associated(data%GetInternalHandle())) &
+            call input_c(this%GetInternalHandle(), data%GetInternalHandle())
+    end subroutine
+
+    subroutine set_input_rectilinear(this, data)
+        class(vtkGradientFilter), intent(inout) :: this
+        type(vtkRectilinearGrid), intent(in) :: data
+        if (c_associated(this%GetInternalHandle()) .and. c_associated(data%GetInternalHandle())) &
+            call input_c(this%GetInternalHandle(), data%GetInternalHandle())
+    end subroutine
+
+    subroutine set_input_structured(this, data)
+        class(vtkGradientFilter), intent(inout) :: this
+        type(vtkStructuredGrid), intent(in) :: data
+        if (c_associated(this%GetInternalHandle()) .and. c_associated(data%GetInternalHandle())) &
+            call input_c(this%GetInternalHandle(), data%GetInternalHandle())
+    end subroutine
+
+    subroutine filter_update(this, ok)
+        class(vtkGradientFilter), intent(inout) :: this
+        logical, optional, intent(out) :: ok
+        logical :: success
+        success = .false.
+        if (c_associated(this%GetInternalHandle())) success = update_c(this%GetInternalHandle()) /= 0_c_int
+        if (present(ok)) ok = success
     end subroutine
 
     subroutine filter_get_output(this, data)
@@ -179,6 +240,30 @@ contains
         if (.not. c_associated(this%GetInternalHandle())) return
         call data%AdoptInternalHandle(output_c(this%GetInternalHandle()))
     end subroutine
+    subroutine get_output_image(this, data)
+        class(vtkGradientFilter), intent(in) :: this
+        type(vtkImageData), intent(inout) :: data
+        call data%Delete()
+        data%kind = 1_c_int
+        if (c_associated(this%GetInternalHandle())) call data%AdoptInternalHandle(output_image_c(this%GetInternalHandle()))
+    end subroutine
+
+    subroutine get_output_rectilinear(this, data)
+        class(vtkGradientFilter), intent(in) :: this
+        type(vtkRectilinearGrid), intent(inout) :: data
+        call data%Delete()
+        data%kind = 2_c_int
+        if (c_associated(this%GetInternalHandle())) call data%AdoptInternalHandle(output_rectilinear_c(this%GetInternalHandle()))
+    end subroutine
+
+    subroutine get_output_structured(this, data)
+        class(vtkGradientFilter), intent(in) :: this
+        type(vtkStructuredGrid), intent(inout) :: data
+        call data%Delete()
+        data%kind = 3_c_int
+        if (c_associated(this%GetInternalHandle())) call data%AdoptInternalHandle(output_structured_c(this%GetInternalHandle()))
+    end subroutine
+
     subroutine set_input_scalars(this, association, name)
         class(vtkGradientFilter), intent(inout) :: this
         integer(ip), intent(in) :: association

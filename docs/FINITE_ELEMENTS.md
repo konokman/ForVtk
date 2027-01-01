@@ -57,11 +57,11 @@ call gradient%GetOutput(strained)
 
 Write the numbers of E and nu into the formula. / E ve nu değerlerini formüle sayı olarak yazın.
 
-- **Small cells.** VTK 9.6 takes two points of a cell for the same one if they are closer than about 0.00035, in the unit of the coordinates. The strain is then wrong, without a message. Use a unit in which the distances are larger, for example mm in place of m.
+- **Small cells.** VTK 9.6 takes two points of a cell for the same one if they are closer than about 0.00035, in the unit of the coordinates. The strain is then wrong, without a message. As a temporary workaround use a unit in which the distances are larger, for example mm in place of m. This does not solve the problem in VTK. [Structured grids](STRUCTURED_GRIDS.md) do not have it.
 - At a point VTK uses the mean of the cells around it. At the border of two materials the strain is therefore smoothed.
 - The strain is as exact as the element: a quadratic element gives the exact result for pure bending, a linear one does not.
 
-- **Küçük hücreler.** VTK 9.6, bir hücrenin iki noktası koordinat biriminde yaklaşık 0,00035'ten yakınsa onları aynı nokta sayar. Şekil değiştirme bu durumda ileti verilmeden yanlış çıkar. Uzaklıkların daha büyük olduğu bir birim kullanın; örneğin m yerine mm.
+- **Küçük hücreler.** VTK 9.6, bir hücrenin iki noktası koordinat biriminde yaklaşık 0,00035'ten yakınsa onları aynı nokta sayar. Şekil değiştirme bu durumda ileti verilmeden yanlış çıkar. Geçici çözüm olarak uzaklıkların daha büyük olduğu bir birim kullanın; örneğin m yerine mm. Bu, VTK'daki sorunu gidermez. [Yapısal ağlarda](STRUCTURED_GRIDS.md) bu sorun yoktur.
 - VTK bir noktada çevredeki hücrelerin ortalamasını kullanır. Bu nedenle iki malzemenin sınırında şekil değiştirme yumuşatılır.
 - Sonuç eleman kadar doğrudur: ikinci derece eleman saf eğilmede tam sonucu verir, doğrusal eleman vermez.
 

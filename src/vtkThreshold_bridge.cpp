@@ -1,17 +1,58 @@
+#include "ForVtkFilterInput.hpp"
+
+#include <vtkInformation.h>
+#include <vtkInformationVector.h>
+#include <vtkObjectFactory.h>
 #include <vtkThreshold.h>
+
 #include <cstring>
-#include <vtkUnstructuredGrid.h>
+#include <new>
 #define API __declspec(dllexport)
+
+namespace {
+// Refuses input that VTK would read outside its arrays, and a missing array, for
+// which VTK gives an empty output without a message.
+class Checked final : public vtkThreshold {
+public:
+    static Checked* New();
+
+protected:
+    int RequestData(vtkInformation* request, vtkInformationVector** input, vtkInformationVector* output) override {
+        auto* data = vtkDataSet::GetData(input[0]);
+        auto* result = vtkUnstructuredGrid::GetData(output);
+        if (!data || !result) return 0;
+        std::string problem = forvtk::ShapeProblem(data);
+        if (problem.empty()) problem = forvtk::ArrayProblem(data->GetPointData(), data->GetNumberOfPoints());
+        if (problem.empty()) problem = forvtk::ArrayProblem(data->GetCellData(), data->GetNumberOfCells());
+        if (problem.empty() && data->GetNumberOfCells() > 0 && !this->GetInputArrayToProcess(0, input))
+            problem = "There is no such numeric array.";
+        int ok = 0;
+        if (problem.empty()) {
+            try {
+                ok = this->vtkThreshold::RequestData(request, input, output);
+            } catch (const std::bad_alloc&) {
+                problem = "Not enough memory.";
+            }
+        }
+        if (!problem.empty()) vtkErrorMacro(<< problem);
+        if (!ok) result->Initialize();
+        return ok;
+    }
+};
+vtkStandardNewMacro(Checked);
+}
+
 extern "C" {
-API void* vtkThreshold_New() { return vtkThreshold::New(); }
+API void* vtkThreshold_New() { return Checked::New(); }
 API void vtkThreshold_SetInputData(void* p, void* d) {
-    if (p && d) static_cast<vtkThreshold*>(p)->SetInputData(static_cast<vtkUnstructuredGrid*>(d));
+    auto* input = vtkDataSet::SafeDownCast(static_cast<vtkObjectBase*>(d));
+    if (p && input) static_cast<vtkThreshold*>(p)->SetInputData(input);
 }
 API void vtkThreshold_SetInputArrayToProcess(void* p, int i, int port, int connection, int association, const char* name) {
     if (p && name && *name && i >= 0 && port >= 0 && connection >= 0)
         static_cast<vtkThreshold*>(p)->SetInputArrayToProcess(i, port, connection, association, name);
 }
-API void vtkThreshold_Update(void* p) { if (p) static_cast<vtkThreshold*>(p)->Update(); }
+API int vtkThreshold_Update(void* p) { return p ? forvtk::Update(static_cast<vtkThreshold*>(p)) : 0; }
 API void* vtkThreshold_GetOutput(void* p) {
     if (!p) return nullptr;
     auto* out = static_cast<vtkThreshold*>(p)->GetOutput();

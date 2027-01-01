@@ -44,7 +44,6 @@ vtkFeatureEdges_m.f90
 vtkCellArray_m.f90
 vtkUnstructuredGrid_m.f90
 vtkMeshQuality_m.f90
-vtkThreshold_m.f90
 vtkReflectionFilter_m.f90
 vtkCellDataToPointData_m.f90
 vtkContourFilter_m.f90
@@ -59,13 +58,14 @@ vtkIntegrateAttributes_m.f90
 vtkDataSetSurfaceFilter_m.f90
 vtkTriangleFilter_m.f90
 vtkArrayCalculator_m.f90
-vtkGradientFilter_m.f90
 vtkWarpVector_m.f90
 vtkRectilinearGrid_m.f90
 vtkSTLReader_m.f90
 vtkSTLWriter_m.f90
 vtkStructuredExtraction_m.f90
 vtkStructuredGrid_m.f90
+vtkThreshold_m.f90
+vtkGradientFilter_m.f90
 vtkXMLPolyDataReader_m.f90
 vtkXMLPolyDataWriter_m.f90
 vtkXMLPPolyDataReader_m.f90
@@ -128,6 +128,7 @@ vtkPNGWriter_m.f90
 vtkArrowSource_m.f90
 vtkSphereSource_m.f90
 vtkGlyph3D_m.f90
+vtkCellCenters_m.f90
 vtkCutter_m.f90
 vtkStreamTracer_m.f90
 vtkStreamSurface_m.f90

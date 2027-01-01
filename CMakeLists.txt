@@ -57,6 +57,7 @@ add_library(forvtk SHARED
   src/vtkArrowSource_bridge.cpp
   src/vtkSphereSource_bridge.cpp
   src/vtkGlyph3D_bridge.cpp
+  src/vtkCellCenters_bridge.cpp
   src/vtkCellPicker_bridge.cpp
   src/vtkPointPicker_bridge.cpp
   src/vtkTextActor_bridge.cpp
@@ -254,6 +255,7 @@ add_library(forvtk_fortran STATIC
   src/vtkArrowSource_m.f90
   src/vtkSphereSource_m.f90
   src/vtkGlyph3D_m.f90
+  src/vtkCellCenters_m.f90
   src/vtkRenderWindowInteractor_m.f90
   src/vtkCellPicker_m.f90
   src/vtkPointPicker_m.f90
@@ -457,6 +459,12 @@ if(FORVTK_BUILD_TUTORIALS)
   set_target_properties(example_beam_bending PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
   if(BUILD_TESTING)
     add_test(NAME pick_beam_bending_example COMMAND example_beam_bending WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+  endif()
+  add_executable(example_cell_vectors examples/example_cell_vectors.f90)
+  target_link_libraries(example_cell_vectors PRIVATE ForVtk::fortran)
+  set_target_properties(example_cell_vectors PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  if(BUILD_TESTING)
+    add_test(NAME pick_cell_vectors_example COMMAND example_cell_vectors WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
   endif()
   add_executable(example_save_png examples/example_save_png.f90)
   target_link_libraries(example_save_png PRIVATE ForVtk::fortran)
@@ -669,6 +677,16 @@ if(FORVTK_BUILD_XML_REGRESSION)
   target_link_libraries(test_glyph_native PRIVATE ForVtk::bridge VTK::FiltersCore VTK::FiltersSources)
   add_test(NAME glyph_native COMMAND test_glyph_native)
   set_property(TEST glyph glyph_native PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+  add_executable(test_structured_grids tests/test_structured_grids.f90)
+  target_link_libraries(test_structured_grids PRIVATE ForVtk::fortran)
+  add_test(NAME structured_grids COMMAND test_structured_grids)
+  add_executable(test_structured_grids_native tests/test_structured_grids_native.cpp)
+  target_compile_features(test_structured_grids_native PRIVATE cxx_std_17)
+  target_link_libraries(test_structured_grids_native PRIVATE
+    ForVtk::bridge VTK::FiltersCore VTK::FiltersGeneral VTK::FiltersFlowPaths)
+  add_test(NAME structured_grids_native COMMAND test_structured_grids_native)
+  set_property(TEST structured_grids structured_grids_native PROPERTY ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
   add_executable(test_finite_elements tests/test_finite_elements.f90)
   target_link_libraries(test_finite_elements PRIVATE ForVtk::fortran)

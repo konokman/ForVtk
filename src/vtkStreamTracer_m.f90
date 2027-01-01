@@ -1,6 +1,9 @@
 module vtkStreamTracer_m
     use iso_c_binding, only: c_ptr, c_associated, c_int, c_char, c_null_char, c_double, c_long_long
     use vtkObjectHandle_m, only: vtkObjectHandle
+    use vtkImageData_m, only: vtkImageData
+    use vtkRectilinearGrid_m, only: vtkRectilinearGrid
+    use vtkStructuredGrid_m, only: vtkStructuredGrid
     use vtkUnstructuredGrid_m, only: vtkUnstructuredGrid
     use vtk_precision_m, only: ip, rp, id
     use vtkPolyData_m, only: vtkPolyData
@@ -8,10 +11,19 @@ module vtkStreamTracer_m
     private
     public :: vtkStreamTracer
 
+    ! Lines along a vector field from the start position or from the points of a source.
+    ! The input is a vtkUnstructuredGrid, vtkImageData, vtkRectilinearGrid or
+    ! vtkStructuredGrid with point or cell vectors. The optional argument of Update is
+    ! false, and the output empty, if there are no such vectors with 3 components or if
+    ! an array or the points do not fit the grid. It is true if all seeds are outside.
     type, extends(vtkObjectHandle) :: vtkStreamTracer
     contains
         procedure :: New => filter_new
-        procedure :: SetInputData => filter_set_input
+        procedure, private :: filter_set_input
+        procedure, private :: set_input_image
+        procedure, private :: set_input_rectilinear
+        procedure, private :: set_input_structured
+        generic :: SetInputData => filter_set_input, set_input_image, set_input_rectilinear, set_input_structured
         procedure :: SetInputArrayToProcess => set_input_array
         procedure :: SetMaximumPropagation => set_maximum_propagation
         procedure :: SetSourceData => set_source_data
@@ -62,10 +74,11 @@ module vtkStreamTracer_m
             import :: c_ptr
             type(c_ptr), value :: p, data
         end subroutine
-        subroutine update_c(p) bind(c, name="vtkStreamTracer_Update")
-            import :: c_ptr
+        function update_c(p) bind(c, name="vtkStreamTracer_Update") result(ok)
+            import :: c_ptr, c_int
             type(c_ptr), value :: p
-        end subroutine
+            integer(c_int) :: ok
+        end function
         function output_c(p) bind(c, name="vtkStreamTracer_GetOutput") result(data)
             import :: c_ptr
             type(c_ptr), value :: p
@@ -225,9 +238,34 @@ contains
         call input_c(this%GetInternalHandle(), data%GetInternalHandle())
     end subroutine
 
-    subroutine filter_update(this)
+    subroutine set_input_image(this, data)
         class(vtkStreamTracer), intent(inout) :: this
-        if (c_associated(this%GetInternalHandle())) call update_c(this%GetInternalHandle())
+        type(vtkImageData), intent(in) :: data
+        if (c_associated(this%GetInternalHandle()) .and. c_associated(data%GetInternalHandle())) &
+            call input_c(this%GetInternalHandle(), data%GetInternalHandle())
+    end subroutine
+
+    subroutine set_input_rectilinear(this, data)
+        class(vtkStreamTracer), intent(inout) :: this
+        type(vtkRectilinearGrid), intent(in) :: data
+        if (c_associated(this%GetInternalHandle()) .and. c_associated(data%GetInternalHandle())) &
+            call input_c(this%GetInternalHandle(), data%GetInternalHandle())
+    end subroutine
+
+    subroutine set_input_structured(this, data)
+        class(vtkStreamTracer), intent(inout) :: this
+        type(vtkStructuredGrid), intent(in) :: data
+        if (c_associated(this%GetInternalHandle()) .and. c_associated(data%GetInternalHandle())) &
+            call input_c(this%GetInternalHandle(), data%GetInternalHandle())
+    end subroutine
+
+    subroutine filter_update(this, ok)
+        class(vtkStreamTracer), intent(inout) :: this
+        logical, optional, intent(out) :: ok
+        logical :: success
+        success = .false.
+        if (c_associated(this%GetInternalHandle())) success = update_c(this%GetInternalHandle()) /= 0_c_int
+        if (present(ok)) ok = success
     end subroutine
 
     subroutine filter_get_output(this, data)

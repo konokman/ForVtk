@@ -97,6 +97,7 @@
       <File RelativePath="..\..\..\src\vtkArrowSource_m.f90" />
       <File RelativePath="..\..\..\src\vtkSphereSource_m.f90" />
       <File RelativePath="..\..\..\src\vtkGlyph3D_m.f90" />
+      <File RelativePath="..\..\..\src\vtkCellCenters_m.f90" />
       <File RelativePath="..\..\..\src\vtkRenderWindowInteractor_m.f90" />
       <File RelativePath="..\..\..\src\vtkScalarBarActor_m.f90" />
       <File RelativePath="..\..\..\src\vtkSTLReader_m.f90" />

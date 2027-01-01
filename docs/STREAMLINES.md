@@ -9,9 +9,9 @@ example_streamlines tests/data/stream_rotation.vtu streamlines.vtp
 example_stream_surface tests/data/stream_rotation.vtu surface.vtp
 ```
 
-`vtkStreamTracer` supports forward, backward and both directions, RK2/RK4/RK45 and adaptive step/error controls for RK45. `vtkStreamSurface` inherits tracer settings but VTK 9.6 does not forward all of them. Use ordered seeds via `SetSourceData`, not `SetStartPosition`.
+`vtkStreamTracer` supports forward, backward and both directions, RK2/RK4/RK45 and adaptive step/error controls for RK45. `vtkStreamSurface` inherits tracer settings but VTK 9.6 does not forward all of them. Use ordered seeds via `SetSourceData`, not `SetStartPosition`. Both accept unstructured and [structured grids](STRUCTURED_GRIDS.md). `Update(ok)` gives false if there are no such vectors; seeds outside of the grid give no lines and true.
 
-`vtkStreamTracer` ileri, geri ve çift yönü, RK2/RK4/RK45 ve RK45 için adaptif adım/hata kontrolünü destekler. `vtkStreamSurface` kalıtılan tüm ayarları iç tracer'a aktarmaz. Sıralı tohumlar için `SetSourceData` kullanın.
+`vtkStreamTracer` ileri, geri ve çift yönü, RK2/RK4/RK45 ve RK45 için adaptif adım/hata kontrolünü destekler. `vtkStreamSurface` kalıtılan tüm ayarları iç tracer'a aktarmaz. Sıralı tohumlar için `SetSourceData` kullanın. İkisi de yapısal olmayan ve [yapısal ağları](STRUCTURED_GRIDS.md) kabul eder. Vektör dizisi yoksa `Update(ok)` yanlış döndürür; ağ dışındaki tohumlar çizgi vermez, sonuç doğrudur.
 
 | Mode / Mod | Limits / Sınırlar |
 |---|---|
@@ -81,7 +81,7 @@ VTK offers more here. These parts are not bound yet. / VTK burada daha fazlasın
 
 | Class / Sınıf | Not available / Henüz yok |
 |---|---|
-| Streamline, surface and analysis classes / Akım çizgisi, yüzey ve analiz sınıfları | Input other than `vtkUnstructuredGrid`. / `vtkUnstructuredGrid` dışındaki girdiler. |
+| Analysis classes / Analiz sınıfları | Input other than `vtkUnstructuredGrid`. / `vtkUnstructuredGrid` dışındaki girdiler. |
 | `vtkEvenlySpacedStreamlines2D` | Solver, step size, step unit and `Get` methods. / Çözücü, adım boyu, adım birimi ve `Get` metotları. |
 | `vtkVortexCore` | `HigherOrderMethod` (left out because of the VTK error above) and `FasterApproximation`. / `HigherOrderMethod` (yukarıdaki VTK hatası nedeniyle eklenmedi) ve `FasterApproximation`. |
 | `vtkVectorFieldTopology` | Boundary switch points, iterative seeding, step unit and `Get` methods. / Sınır geçiş noktaları, yinelemeli tohumlama, adım birimi ve `Get` metotları. |

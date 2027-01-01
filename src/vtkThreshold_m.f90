@@ -1,6 +1,9 @@
 module vtkThreshold_m
     use iso_c_binding, only: c_ptr, c_int, c_double, c_associated, c_char, c_null_char
     use vtkObjectHandle_m, only: vtkObjectHandle
+    use vtkImageData_m, only: vtkImageData
+    use vtkRectilinearGrid_m, only: vtkRectilinearGrid
+    use vtkStructuredGrid_m, only: vtkStructuredGrid
     use vtkUnstructuredGrid_m, only: vtkUnstructuredGrid
     use vtk_precision_m, only: rp, ip
     implicit none
@@ -10,10 +13,19 @@ module vtkThreshold_m
     integer(ip), parameter, public :: VTK_COMPONENT_MODE_USE_SELECTED = 0_ip
     integer(ip), parameter, public :: VTK_COMPONENT_MODE_USE_ALL = 1_ip
     integer(ip), parameter, public :: VTK_COMPONENT_MODE_USE_ANY = 2_ip
+    ! Keeps the cells whose point or cell values are in a range. The input is a
+    ! vtkUnstructuredGrid, vtkImageData, vtkRectilinearGrid or vtkStructuredGrid. The
+    ! output is always a vtkUnstructuredGrid. The optional argument of Update is false,
+    ! and the output empty, if there is no such array or if an array or the points do
+    ! not fit the grid. It is true if no cell is in the range.
     type, extends(vtkObjectHandle) :: vtkThreshold
     contains
         procedure :: New => threshold_new
-        procedure :: SetInputData => threshold_input
+        procedure, private :: threshold_input
+        procedure, private :: set_input_image
+        procedure, private :: set_input_rectilinear
+        procedure, private :: set_input_structured
+        generic :: SetInputData => threshold_input, set_input_image, set_input_rectilinear, set_input_structured
         procedure :: SetInputArrayToProcess => threshold_set_input_array_to_process
         procedure :: Update => threshold_update
         procedure :: GetOutput => threshold_output
@@ -63,10 +75,11 @@ module vtkThreshold_m
             integer(c_int), value :: array_index, port, connection, association
             character(kind=c_char), intent(in) :: name(*)
         end subroutine
-        subroutine update_c(p) bind(c,name="vtkThreshold_Update")
-            import c_ptr
+        function update_c(p) bind(c,name="vtkThreshold_Update") result(ok)
+            import :: c_ptr, c_int
             type(c_ptr), value :: p
-        end subroutine
+            integer(c_int) :: ok
+        end function
         function output_c(p) bind(c,name="vtkThreshold_GetOutput") result(out)
             import c_ptr
             type(c_ptr), value :: p
@@ -237,6 +250,27 @@ contains
         if(c_associated(this%GetInternalHandle())) call input_c(this%GetInternalHandle(),d%GetInternalHandle())
     end subroutine
 
+    subroutine set_input_image(this, data)
+        class(vtkThreshold), intent(inout) :: this
+        type(vtkImageData), intent(in) :: data
+        if (c_associated(this%GetInternalHandle()) .and. c_associated(data%GetInternalHandle())) &
+            call input_c(this%GetInternalHandle(), data%GetInternalHandle())
+    end subroutine
+
+    subroutine set_input_rectilinear(this, data)
+        class(vtkThreshold), intent(inout) :: this
+        type(vtkRectilinearGrid), intent(in) :: data
+        if (c_associated(this%GetInternalHandle()) .and. c_associated(data%GetInternalHandle())) &
+            call input_c(this%GetInternalHandle(), data%GetInternalHandle())
+    end subroutine
+
+    subroutine set_input_structured(this, data)
+        class(vtkThreshold), intent(inout) :: this
+        type(vtkStructuredGrid), intent(in) :: data
+        if (c_associated(this%GetInternalHandle()) .and. c_associated(data%GetInternalHandle())) &
+            call input_c(this%GetInternalHandle(), data%GetInternalHandle())
+    end subroutine
+
     ! Native VTK method: vtkAlgorithm::SetInputArrayToProcess.
     ! The association argument uses vtkDataObject FIELD_ASSOCIATION_* values.
     subroutine threshold_set_input_array_to_process(this, array_index, port, connection, association, name)
@@ -252,9 +286,13 @@ contains
             trim(name) // c_null_char)
     end subroutine
 
-    subroutine threshold_update(this)
+    subroutine threshold_update(this, ok)
         class(vtkThreshold), intent(inout) :: this
-        if(c_associated(this%GetInternalHandle())) call update_c(this%GetInternalHandle())
+        logical, optional, intent(out) :: ok
+        logical :: success
+        success = .false.
+        if (c_associated(this%GetInternalHandle())) success = update_c(this%GetInternalHandle()) /= 0_c_int
+        if (present(ok)) ok = success
     end subroutine
     subroutine threshold_output(this,out)
         class(vtkThreshold), intent(in) :: this

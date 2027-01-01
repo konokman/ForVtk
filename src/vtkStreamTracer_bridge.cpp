@@ -1,6 +1,4 @@
-#include <vtkPolyData.h>
-#include <vtkStreamTracer.h>
-#include <vtkUnstructuredGrid.h>
+#include "ForVtkStreamInput.hpp"
 
 #ifdef _WIN32
 #define FV_API __declspec(dllexport)
@@ -10,11 +8,11 @@
 
 extern "C" {
 FV_API void* vtkStreamTracer_New() {
-    return vtkStreamTracer::New();
+    return static_cast<vtkStreamTracer*>(forvtk::CheckedTracer<vtkStreamTracer>::New());
 }
 
 FV_API void vtkStreamTracer_SetInputData(void* filter, void* data) {
-    auto* input = vtkUnstructuredGrid::SafeDownCast(static_cast<vtkObjectBase*>(data));
+    auto* input = vtkDataSet::SafeDownCast(static_cast<vtkObjectBase*>(data));
     if (filter && input)
         static_cast<vtkStreamTracer*>(filter)->SetInputData(input);
 }
@@ -25,8 +23,8 @@ FV_API void vtkStreamTracer_SetSourceData(void* filter, void* data) {
         static_cast<vtkStreamTracer*>(filter)->SetSourceData(source);
 }
 
-FV_API void vtkStreamTracer_Update(void* filter) {
-    if (filter) static_cast<vtkStreamTracer*>(filter)->Update();
+FV_API int vtkStreamTracer_Update(void* filter) {
+    return filter ? forvtk::Update(static_cast<vtkStreamTracer*>(filter)) : 0;
 }
 
 FV_API void* vtkStreamTracer_GetOutput(void* filter) {
