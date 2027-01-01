@@ -1,5 +1,11 @@
 # Changelog / Değişiklik günlüğü
 
+## v0.1.13-beta
+
+- Arrows and spheres at points, PNG pictures of a window, trackball camera without an actor, finite element stress and deformed shapes, gradient, threshold and streamlines on structured grids, and multi-block data with one mapper. Filters refuse input that does not fit the mesh. The ABI policy requires a clean rebuild of Fortran code with each new SDK.
+- Noktalarda oklar ve küreler, pencere görüntüsünü PNG olarak yazma, aktör gerektirmeyen trackball kamera, sonlu eleman gerilmesi ve deforme olmuş şekil, yapısal ağlarda gradyan, eşik ve akım çizgileri, tek mapper ile çok bloklu veri. Filtreler ağa uymayan girdiyi reddeder. ABI politikası, her yeni SDK ile Fortran kodunun temiz olarak yeniden derlenmesini gerektirir.
+- [Release notes / Sürüm notları](docs/RELEASE_NOTES_v0.1.13-beta.md)
+
 ## v0.1.12-beta
 
 - Particle tracking in unsteady flow from time steps in memory, with fixed, moving and new meshes; timers, key names, mouse events and window size; text positions that follow the window size. The ABI policy requires a clean rebuild of Fortran code with each new SDK.

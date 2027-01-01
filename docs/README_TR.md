@@ -4,11 +4,11 @@
 
 [English](../README.md) | Türkçe
 
-# ForVtk v0.1.12-beta
+# ForVtk v0.1.13-beta
 
 ForVtk, VTK 9.6 (Visualization Toolkit) için nesne yönelimli Fortran bağları sunarak bilimsel görselleştirme, ağ işleme ve sayısal veri analizinin doğrudan Fortran üzerinden gerçekleştirilmesini sağlar.
 
-[Sürüm notları](RELEASE_NOTES_v0.1.12-beta.md) · [Doğrulama](VALIDATION.md)
+[Sürüm notları](RELEASE_NOTES_v0.1.13-beta.md) · [Doğrulama](VALIDATION.md)
 
 ## VTK Hakkında
 
