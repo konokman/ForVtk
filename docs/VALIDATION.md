@@ -25,21 +25,38 @@ Windows Server 2025 x64, MSVC 19.44 (Visual Studio 2022), VTK 9.6.2, Release. Ea
 
 ### Required / Zorunlu
 
-The release stops if one of these fails or is missing. `PENDING`: not yet run on the source archive of the release candidate. / Bunlardan biri başarısız veya eksikse yayın durur. `PENDING`: yayın adayının kaynak arşivinde henüz çalıştırılmadı.
+The release stops if one of these fails or is missing. All of them ran on the source archive of the release candidate. After that, only documentation was changed. / Bunlardan biri başarısız veya eksikse yayın durur. Tümü yayın adayının kaynak arşivinde çalıştırıldı. Sonrasında yalnız belgeler değiştirildi.
 
 | Check / Denetim | Intel ifx 2026.0.0 | GNU Fortran 16.2.0 |
 |---|---|---|
-| Standalone CTest (Ninja) | PENDING | PENDING |
-| Installed SDK consumer / Kurulu SDK tüketicisi | PENDING | PENDING |
-| SDK moved to another directory / Başka dizine taşınmış SDK | PENDING | PENDING |
-| SOURCE consumer / SOURCE tüketicisi | PENDING | PENDING |
-| SDK Fortran modules, DLL exports / SDK Fortran modülleri, DLL exportları | PENDING | PENDING |
-| Other compiler's SDK rejected / Diğer derleyicinin SDK'sı reddedildi | PENDING | PENDING |
-| v0.1.12-beta programs with the new DLL only / Yalnız yeni DLL ile v0.1.12-beta programları | PENDING | PENDING |
-| Seven new examples / Yedi yeni örnek | PENDING | PENDING |
-| Timer, mouse, style and window tests, 12 times / Zamanlayıcı, fare, stil ve pencere testleri, 12 kez | PENDING | PENDING |
-| Native projects without CMake / CMake'siz native projeler | PENDING | PENDING |
-| Six XML tutorials, `nogui` / Altı XML öğreticisi | PENDING | PENDING |
+| Standalone CTest (Ninja) | 262/262 | 262/262 |
+| Installed SDK consumer / Kurulu SDK tüketicisi | 101/101 | 101/101 |
+| SDK moved to another directory / Başka dizine taşınmış SDK | 101/101 | 101/101 |
+| SOURCE consumer / SOURCE tüketicisi | 100/100 | 100/100 |
+| SDK Fortran modules / modülleri | 153 | 153 |
+| DLL exports: total / required (toplam / zorunlu) | 1529 / 1509 | 1529 / 1509 |
+| Other compiler's SDK rejected / Diğer derleyicinin SDK'sı reddedildi | PASS | PASS |
+| v0.1.12-beta programs with the new DLL only / Yalnız yeni DLL ile v0.1.12-beta programları | 91/91 tests / test | 91/91 tests / test |
+| Seven new examples / Yedi yeni örnek | 7/7 | 7/7 |
+| Timer, mouse, style and window tests, 12 times / Zamanlayıcı, fare, stil ve pencere testleri, 12 kez | 34/34 | 34/34 |
+| Native projects without CMake / CMake'siz native projeler | `ForVtk.sln`, 9/9 | Code::Blocks scripts / betikleri, 9/9 |
+| Six XML tutorials, `nogui` / Altı XML öğreticisi | 6/6 | 6/6 |
+
+The tests that create a render window ran with a software OpenGL library, which is not part of the source package or SDK: 27 in the standalone count and 11 in each consumer count. Each of the 34 timer, mouse, style and window tests passed 12 times in a row.
+
+Çizim penceresi açan testler yazılımsal OpenGL kitaplığıyla koştu; bu kitaplık kaynak pakette veya SDK'da yer almaz. Bunlar standalone sayısında 27, her tüketici sayısında 11 testtir. 34 zamanlayıcı, fare, stil ve pencere testinin her biri art arda 12 kez geçti.
+
+The v0.1.12-beta check used 43 programs per compiler, built with the v0.1.12-beta SDK; only the ForVtk DLL was replaced. No export of the v0.1.12-beta DLL is missing in the new DLL. Rebuild your code for the new SDK as the [ABI policy](ABI_POLICY.md) requires.
+
+v0.1.12-beta denetimi, derleyici başına v0.1.12-beta SDK'sıyla derlenmiş 43 program kullandı; yalnız ForVtk DLL'i değiştirildi. v0.1.12-beta DLL'inin hiçbir export adı yeni DLL'de eksik değildir. Yeni SDK için kodunuzu [ABI politikasının](ABI_POLICY.md) istediği gibi yeniden derleyin.
+
+Six of the seven new examples write PNG files without a window on the screen; the files were read again and are complete. `example_beam_bending` also compares the stress with the exact solution of pure bending and stops if it differs. `example_camera_style` ran with `--auto`.
+
+Yedi yeni örneğin altısı, ekranda pencere açmadan PNG dosyası yazar; dosyalar yeniden okundu ve eksiksizdir. `example_beam_bending` ayrıca gerilmeyi saf eğilmenin kesin çözümüyle karşılaştırır ve fark varsa durur. `example_camera_style`, `--auto` ile koştu.
+
+The native Visual Studio solution is built with `devenv /Build`; this does not cover the CMake Visual Studio generator. The Code::Blocks route is checked through its PowerShell build scripts, not inside the IDE.
+
+Native Visual Studio çözümü `devenv /Build` ile derlenir; bu, CMake Visual Studio üretecini kapsamaz. Code::Blocks yolu IDE içinden değil, PowerShell derleme betikleriyle denetlenir.
 
 ### Optional, not run / İsteğe bağlı, çalıştırılmadı
 

@@ -61,11 +61,12 @@ Tests that pass for some calls do not make such a mix safe.
 ### What has been tested
 
 These results are for Windows x64, Release, with Intel ifx 2026.0 and
-GNU Fortran 16.2. The first two rows compare releases. The other rows compare
+GNU Fortran 16.2. The first three rows compare releases. The other rows compare
 two successive development versions after v0.1.10-beta.
 
 | Combination | Result |
 |---|---|
+| v0.1.12-beta programs, only the ForVtk DLL replaced by the one of v0.1.13-beta | 43 programs with each compiler, 91 of 91 tests passed |
 | v0.1.11-beta programs, only the ForVtk DLL replaced by the one of v0.1.12-beta | 37 programs with each compiler, 62 of 62 tests passed |
 | v0.1.10-beta programs, only the ForVtk DLL replaced by the one of v0.1.11-beta | 27 programs with each compiler, 39 of 39 tests passed |
 | Existing program, only `forvtk.dll` replaced by the newer one | The tested programs passed |
@@ -147,11 +148,12 @@ Bazı çağrıların testten geçmesi bu karışımı güvenli yapmaz.
 ### Sınanan durumlar
 
 Bu sonuçlar Windows x64, Release, Intel ifx 2026.0 ve GNU Fortran 16.2 içindir.
-İlk iki satır sürümleri karşılaştırır. Diğer satırlar v0.1.10-beta
+İlk üç satır sürümleri karşılaştırır. Diğer satırlar v0.1.10-beta
 sonrasındaki art arda iki geliştirme sürümü içindir.
 
 | Birleşim | Sonuç |
 |---|---|
+| v0.1.12-beta programları, yalnız ForVtk DLL'i v0.1.13-beta sürümündekiyle değiştirildi | Her derleyicide 43 program, 91 testin tümü geçti |
 | v0.1.11-beta programları, yalnız ForVtk DLL'i v0.1.12-beta sürümündekiyle değiştirildi | Her derleyicide 37 program, 62 testin 62'si geçti |
 | v0.1.10-beta programları, yalnız ForVtk DLL'i v0.1.11-beta sürümündekiyle değiştirildi | Her derleyicide 27 program, 39 testin 39'u geçti |
 | Var olan program, yalnız `forvtk.dll` yenisiyle değiştirildi | Sınanan programlar geçti |
