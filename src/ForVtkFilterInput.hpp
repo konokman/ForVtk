@@ -135,6 +135,12 @@ inline std::string CellProblem(vtkUnstructuredGrid* grid, vtkIdType& largest) {
             return "Cell " + std::to_string(i) + " of type " + std::to_string(type) + " cannot have " +
                 std::to_string(count) + " points.";
         largest = std::max(largest, count);
+        vtkIdType size;
+        const vtkIdType* ids;
+        grid->GetCellPoints(i, size, ids);
+        for (vtkIdType j = 0; j < size; ++j)
+            if (ids[j] < 0 || ids[j] >= grid->GetNumberOfPoints())
+                return "Cell " + std::to_string(i) + " has the point " + std::to_string(ids[j]) + ", which does not exist.";
     }
     return {};
 }

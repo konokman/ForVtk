@@ -86,7 +86,7 @@ contains
     ! Native VTK vtkActor::SetMapper overload for vtkPolyDataMapper.
     subroutine actor_mapper_poly(this, mapper)
         class(vtkActor), intent(inout) :: this
-        type(vtkPolyDataMapper), intent(in) :: mapper
+        class(vtkPolyDataMapper), intent(in) :: mapper
         if (c_associated(this%GetInternalHandle()) .and. c_associated(mapper%GetInternalHandle())) &
             call mapper_c(this%GetInternalHandle(), mapper%GetInternalHandle())
     end subroutine

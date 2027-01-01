@@ -227,6 +227,12 @@ add_test(NAME structured_grids COMMAND test_structured_grids)
 set_property(TEST structured_grids PROPERTY ENVIRONMENT_MODIFICATION
   "PATH=path_list_prepend:${VTK_BIN}"
   "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+add_executable(test_blocks "${CORE}/tests/test_blocks.f90")
+target_link_libraries(test_blocks PRIVATE ForVtk::fortran)
+add_test(NAME blocks COMMAND test_blocks)
+set_property(TEST blocks PROPERTY ENVIRONMENT_MODIFICATION
+  "PATH=path_list_prepend:${VTK_BIN}"
+  "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
 add_executable(test_glyph "${CORE}/tests/test_glyph.f90")
 target_link_libraries(test_glyph PRIVATE ForVtk::fortran)
 add_test(NAME glyph COMMAND test_glyph)

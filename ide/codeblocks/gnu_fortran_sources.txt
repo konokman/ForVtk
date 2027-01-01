@@ -82,6 +82,8 @@ vtkDataSetReader_m.f90
 vtkDataSetWriter_m.f90
 vtkMultiBlockDataSet_m.f90
 vtkPolyDataMapper_m.f90
+vtkCompositePolyDataMapper_m.f90
+vtkCompositeDataGeometryFilter_m.f90
 vtkXMLImageDataReader_m.f90
 vtkXMLImageDataWriter_m.f90
 vtkXMLPImageDataReader_m.f90

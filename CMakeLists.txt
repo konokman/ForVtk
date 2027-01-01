@@ -58,6 +58,8 @@ add_library(forvtk SHARED
   src/vtkSphereSource_bridge.cpp
   src/vtkGlyph3D_bridge.cpp
   src/vtkCellCenters_bridge.cpp
+  src/vtkCompositeDataGeometryFilter_bridge.cpp
+  src/vtkCompositePolyDataMapper_bridge.cpp
   src/vtkCellPicker_bridge.cpp
   src/vtkPointPicker_bridge.cpp
   src/vtkTextActor_bridge.cpp
@@ -227,6 +229,8 @@ add_library(forvtk_fortran STATIC
   src/vtkProperty_m.f90
   src/vtkDataSetMapper_m.f90
   src/vtkPolyDataMapper_m.f90
+  src/vtkCompositePolyDataMapper_m.f90
+  src/vtkCompositeDataGeometryFilter_m.f90
   src/vtkActor_m.f90
   src/vtkImplicitFunction_m.f90
   src/vtkPlane_m.f90
@@ -466,6 +470,12 @@ if(FORVTK_BUILD_TUTORIALS)
   if(BUILD_TESTING)
     add_test(NAME pick_cell_vectors_example COMMAND example_cell_vectors WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
   endif()
+  add_executable(example_blocks examples/example_blocks.f90)
+  target_link_libraries(example_blocks PRIVATE ForVtk::fortran)
+  set_target_properties(example_blocks PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  if(BUILD_TESTING)
+    add_test(NAME pick_blocks_example COMMAND example_blocks WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+  endif()
   add_executable(example_save_png examples/example_save_png.f90)
   target_link_libraries(example_save_png PRIVATE ForVtk::fortran)
   set_target_properties(example_save_png PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
@@ -697,6 +707,18 @@ if(FORVTK_BUILD_XML_REGRESSION)
     ForVtk::bridge VTK::FiltersCore VTK::FiltersGeneral VTK::FiltersGeometry VTK::IOXML)
   add_test(NAME finite_elements_native COMMAND test_finite_elements_native)
   set_property(TEST finite_elements finite_elements_native PROPERTY ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
+  add_executable(test_blocks tests/test_blocks.f90)
+  target_link_libraries(test_blocks PRIVATE ForVtk::fortran)
+  add_test(NAME blocks COMMAND test_blocks)
+  add_executable(test_blocks_native tests/test_blocks_native.cpp)
+  target_compile_features(test_blocks_native PRIVATE cxx_std_17)
+  target_link_libraries(test_blocks_native PRIVATE
+    ForVtk::bridge VTK::FiltersGeometry VTK::FiltersSources VTK::RenderingCore VTK::RenderingOpenGL2)
+  vtk_module_autoinit(TARGETS test_blocks_native MODULES VTK::RenderingCore VTK::RenderingOpenGL2)
+  add_test(NAME blocks_native COMMAND test_blocks_native)
+  add_test(NAME pick_blocks_native COMMAND test_blocks_native draw)
+  set_property(TEST blocks blocks_native pick_blocks_native PROPERTY ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:ForVtk::bridge>")
   add_executable(test_window_image tests/test_window_image.f90)
   target_link_libraries(test_window_image PRIVATE ForVtk::fortran)

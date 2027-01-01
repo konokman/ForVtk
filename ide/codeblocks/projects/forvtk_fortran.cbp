@@ -100,6 +100,8 @@
     <Unit filename="../../../src/vtkDataSetWriter_m.f90" />
     <Unit filename="../../../src/vtkMultiBlockDataSet_m.f90" />
     <Unit filename="../../../src/vtkPolyDataMapper_m.f90" />
+    <Unit filename="../../../src/vtkCompositeDataGeometryFilter_m.f90" />
+    <Unit filename="../../../src/vtkCompositePolyDataMapper_m.f90" />
     <Unit filename="../../../src/vtkXMLImageDataReader_m.f90" />
     <Unit filename="../../../src/vtkXMLImageDataWriter_m.f90" />
     <Unit filename="../../../src/vtkXMLPImageDataReader_m.f90" />
